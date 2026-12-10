@@ -13,28 +13,14 @@ export type DurationMs = number;
  * Open to custom language strings while providing autocomplete for primary targets.
  */
 export type TestLanguage =
-  | 'typescript'
-  | 'javascript'
-  | 'python'
-  | 'java'
-  | 'csharp'
-  | 'php'
-  | 'ruby'
-  | (string & {});
+  'typescript' | 'javascript' | 'python' | 'java' | 'csharp' | 'php' | 'ruby' | (string & {});
 
 /**
  * Identifier for a test framework.
  * Open to custom framework identifiers while preserving autocomplete for built-in targets.
  */
 export type FrameworkId =
-  | 'playwright'
-  | 'pytest'
-  | 'junit'
-  | 'nunit'
-  | 'xunit'
-  | 'phpunit'
-  | 'rspec'
-  | (string & {});
+  'playwright' | 'pytest' | 'junit' | 'nunit' | 'xunit' | 'phpunit' | 'rspec' | (string & {});
 
 /**
  * Extensible key-value metadata container for framework-specific or custom attributes.
@@ -48,13 +34,7 @@ export type ExtensibleMetadata = Readonly<Record<string, unknown>>;
  * preserve their native value in `rawStatus` alongside this normalized status.
  */
 export type TestStatus =
-  | 'passed'
-  | 'failed'
-  | 'skipped'
-  | 'timedOut'
-  | 'interrupted'
-  | 'expectedFailure'
-  | 'unknown';
+  'passed' | 'failed' | 'skipped' | 'timedOut' | 'interrupted' | 'expectedFailure' | 'unknown';
 
 /**
  * Metadata describing the test framework used to define or execute tests.

@@ -1,9 +1,4 @@
-import type {
-  ExtensibleMetadata,
-  FrameworkId,
-  SourceLocation,
-  TestLanguage,
-} from './common.js';
+import type { ExtensibleMetadata, FrameworkId, SourceLocation, TestLanguage } from './common.js';
 
 /**
  * Represents a logical group of test cases or nested child suites.

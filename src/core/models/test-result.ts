@@ -1,6 +1,4 @@
-import type {
-  Attachment,
-} from './attachment.js';
+import type { Attachment } from './attachment.js';
 import type {
   BrowserInfo,
   DurationMs,

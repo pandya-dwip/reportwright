@@ -2,7 +2,7 @@
 
 ReportWright is an open-source, Playwright-focused test reporting package designed to help QA engineers discover, explore, analyze, and understand their automated test suites through a modern static reporting dashboard.
 
-> **Development Status:** ReportWright is currently in early initial development (M0 — Project Setup). Reporting, test discovery, Playwright integration, and dashboard generation are **not yet implemented**.
+> **Development Status:** ReportWright is under active development (M3 — Playwright Reporter Integration complete). Core data models, configuration resolution, stable test identity, normalization helpers, adapter registry, and Playwright execution collection are implemented; HTML report generation and dashboard UI are **not yet implemented**.
 
 ## Product Vision
 
@@ -12,16 +12,21 @@ ReportWright aims to provide a self-contained, offline-capable reporting experie
 - **Zero Backend Dependency:** No database, daemon, or external service required.
 - **Playwright-First, Extensible Architecture:** Starting with Playwright Test, with an adapter architecture designed for cross-language test discovery and reporting.
 
+## Playwright Integration
+
+ReportWright integrates with `@playwright/test` (`>= 1.40.0`) via `ReportWrightPlaywrightReporter` and `playwrightAdapter` to collect test cases, nested suites, retry attempts, nested steps, errors, attachments, and execution metadata into framework-independent core models in memory.
+
+See the [Playwright Integration Guide](./docs/integrations/playwright.md) and the [example Playwright project](./examples/playwright-project/playwright.config.ts) for configuration and dataset access details.
+
 ## Planned Features
 
 The following capabilities are planned for upcoming milestones (not yet implemented):
 
+- Static HTML report generation and offline asset bundling.
 - Modern analytics dashboard with light, dark, and system themes.
-- Detailed test execution reports and timeline breakdowns.
-- Static test case discovery and suite inventory.
-- Failure analysis and grouping.
-- Support for screenshots, videos, traces, and other attachments.
-- Extensible framework and discovery adapter registry.
+- Standalone static test case discovery and suite inventory.
+- Failure analysis, flakiness tracking, and cross-run comparison.
+- Additional framework adapters (`pytest`, `junit`, `nunit`/`xunit`, `phpunit`, `rspec`).
 
 ## Technology Stack
 
@@ -65,13 +70,16 @@ npm run clean         # Remove build output in dist/
 reportwright/
 ├── src/
 │   ├── core/
-│   │   ├── config/         # Configuration types and defaults
-│   │   ├── models/         # Core domain models (planned)
-│   │   ├── normalization/  # Result normalization logic (planned)
+│   │   ├── adapters/       # Framework adapter contracts
+│   │   ├── config/         # Configuration types, defaults, validation, and resolver
+│   │   ├── identity/       # Deterministic cross-platform test case IDs
+│   │   ├── models/         # Core framework-independent domain models
+│   │   ├── normalization/  # Status, duration, and timestamp normalization
+│   │   ├── schema/         # Report schema versioning
 │   │   └── utils/          # Shared core utilities (planned)
 │   ├── adapters/
-│   │   ├── playwright/     # Playwright adapter (planned)
-│   │   └── registry/       # Adapter registry (planned)
+│   │   ├── playwright/     # Playwright reporter, collector, mappers, and adapter
+│   │   └── registry/       # Explicit framework adapter registry
 │   ├── reporter/           # Reporter entry points (planned)
 │   ├── discovery/
 │   │   └── adapters/       # Test discovery adapters (planned)
@@ -84,11 +92,11 @@ reportwright/
 │   └── index.ts            # Public package entry point
 ├── tests/
 │   ├── unit/               # Unit tests
-│   ├── integration/        # Integration tests
+│   ├── integration/        # Playwright integration tests
 │   └── fixtures/           # Test fixtures
 ├── examples/
-│   └── playwright-project/ # Example Playwright setup (planned)
-└── docs/                   # Project documentation
+│   └── playwright-project/ # Example Playwright configuration and specs
+└── docs/                   # Architecture and integration documentation
 ```
 
 ## License

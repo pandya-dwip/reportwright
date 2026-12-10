@@ -1,0 +1,171 @@
+# ReportWright Playwright Integration
+
+ReportWright provides an official Playwright Test reporter (`ReportWrightPlaywrightReporter`) and adapter (`playwrightAdapter`) that collect Playwright execution lifecycle events and normalize them into ReportWright's framework-independent core domain models in memory.
+
+> **Scope note (M3):** This integration collects normalized execution datasets in memory. Static HTML report generation and dashboard rendering are planned for later milestones.
+
+## 1. Installation Requirements
+
+- **Node.js:** `>= 20.0.0`
+- **Playwright Test:** `@playwright/test >= 1.40.0` (declared as an optional peer dependency; ReportWright never bundles Playwright or installs a duplicate copy)
+- **Package:** `reportwright` (ESM and CommonJS supported)
+
+## 2. Playwright Version Compatibility
+
+Tested against `@playwright/test` `1.51.x` and designed against Playwright's official `@playwright/test/reporter` contract introduced in `>= 1.40.0`. Only documented Playwright reporter types and lifecycle hooks are used.
+
+## 3. Reporter Configuration
+
+`ReportWrightPlaywrightReporter` accepts `PlaywrightReporterOptions`, which extends `ReportWrightUserConfig` (validated via `resolveConfig` / `ConfigValidationError`) with reporter-specific options:
+
+| Option        | Type                                                             | Default                      | Description                                                                                                             |
+| :------------ | :--------------------------------------------------------------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `enabled`     | `boolean`                                                        | `true`                       | Enables or disables event collection for the run.                                                                       |
+| `title`       | `string`                                                         | `'ReportWright Test Report'` | Display report title.                                                                                                   |
+| `projectName` | `string`                                                         | `'Default Project'`          | Project name associated with the execution.                                                                             |
+| `attachments` | `Partial<AttachmentConfig>`                                      | See `DEFAULT_CONFIG`         | Controls attachment collection (`enabled`, `includeScreenshots`, `includeVideos`, `includeTraces`, `maxFileSizeBytes`). |
+| `onComplete`  | `(dataset: PlaywrightExecutionDataset) => void \| Promise<void>` | `undefined`                  | Callback invoked once when the run finalizes.                                                                           |
+| `registry`    | `AdapterRegistry`                                                | `undefined`                  | Optional registry onto which `playwrightAdapter` is explicitly registered.                                              |
+| `executionId` | `string`                                                         | Auto-generated UUID          | Optional explicit execution ID override.                                                                                |
+| `reportId`    | `string`                                                         | Auto-generated UUID          | Optional explicit report ID override.                                                                                   |
+
+Invalid configuration values throw `ConfigValidationError` immediately when the reporter is constructed.
+
+**Relative paths.** `relativeFilePath`, source locations, and attachment `relativePath` are resolved against `discovery.rootDir` when set, otherwise against Playwright's reporter `config.rootDir` (which Playwright sets to the configured `testDir`). A test at `<testDir>/auth.spec.ts` therefore gets `relativeFilePath: 'auth.spec.ts'`. Set `discovery: { rootDir: process.cwd() }` for repository-relative paths.
+
+## 4. Registering ReportWright in `playwright.config.ts`
+
+You can configure ReportWright directly by package name (using its default export) or construct a reporter instance explicitly with `createPlaywrightReporter`:
+
+```ts
+import { defineConfig, devices } from '@playwright/test';
+import type { PlaywrightReporterOptions } from 'reportwright';
+
+const reportWrightOptions: PlaywrightReporterOptions = {
+  title: 'Storefront E2E Suite',
+  projectName: 'storefront-web',
+  attachments: {
+    enabled: true,
+    includeScreenshots: true,
+    includeVideos: true,
+    includeTraces: true,
+  },
+  onComplete: (dataset) => {
+    console.log(
+      `Collected ${dataset.testCases.length} test cases and ${dataset.results.length} results.`,
+    );
+  },
+};
+
+export default defineConfig({
+  testDir: './tests',
+  retries: 1,
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+  ],
+  reporter: [['list'], ['reportwright', reportWrightOptions]],
+});
+```
+
+See [examples/playwright-project/playwright.config.ts](../../examples/playwright-project/playwright.config.ts) for a complete runnable configuration example.
+
+## 5. Accessing Collected Execution Data
+
+There are two supported ways to access the collected `PlaywrightExecutionDataset`:
+
+1. **Via the `onComplete` callback** (recommended for `playwright.config.ts`):
+
+   ```ts
+   onComplete: (dataset) => {
+     // dataset.metadata, dataset.execution, dataset.testCases,
+     // dataset.suites, dataset.results, dataset.globalErrors, dataset.diagnostics
+   };
+   ```
+
+2. **Programmatically via `createPlaywrightReporter()`** (for custom test runners or programmatic usage):
+
+   ```ts
+   import { createPlaywrightReporter } from 'reportwright';
+
+   const reporter = createPlaywrightReporter({ title: 'API Checks' });
+   // After Playwright finishes onEnd / onExit:
+   const dataset = reporter.getDataset();
+   ```
+
+The returned `PlaywrightExecutionDataset` is shallow-frozen and immutable so internal collector maps are never exposed.
+
+## 6. Supported Lifecycle Events
+
+`ReportWrightPlaywrightReporter` implements the following official `Reporter` methods:
+
+- `onBegin(config, suite)` — Captures run start timestamp, `FullConfig` metadata, projects/browsers, and registers the suite and test-case hierarchy.
+- `onTestBegin(test, result)` — Lazily ensures test/suite registration and tracks in-flight attempts.
+- `onStepBegin(test, result, step)` / `onStepEnd(test, result, step)` — Tracks active top-level steps as fallback diagnostics for interrupted attempts.
+- `onTestEnd(test, result)` — Maps attempt status, duration, worker index, nested steps, errors, and file/body attachments into a `TestAttempt` and updates the logical `TestResult`.
+- `onError(error, workerInfo)` — Captures global worker/runner errors into `dataset.globalErrors` without attaching them to unrelated test cases.
+- `onEnd(result)` / `onExit()` — Performs idempotent finalization, resolves any incomplete in-flight attempts as `'interrupted'`, builds `TestExecution` and `ReportMetadata`, and delivers `onComplete` at most once.
+- `printsToStdio()` — Returns `false` so Playwright keeps standard terminal output active.
+
+## 7. Status, Retry, and Attempt Behavior
+
+- **1-based attempt numbers:** Playwright's 0-based `result.retry` maps to `attemptNumber = result.retry + 1`.
+- **Canonical attempt ownership:** Each attempt owns its `errors`, `steps`, `attachments`, `durationMs`, timestamps, and `status`. Previous failed attempts are always preserved when a later retry passes.
+- **Logical `TestResult` status:** Taken from the final attempt; `retryCount` equals `attempts.length - 1`. A test that fails and then passes on retry is `'passed'`, with every earlier failed attempt retained and Playwright's own verdict kept in `result.metadata.outcome` (`'flaky'`). ReportWright does not classify flakiness itself in M3.
+- **Exact status mapping** (per attempt, via `normalizeStatus()`; `rawStatus` always holds Playwright's `result.status`):
+
+  | Playwright `result.status` | `test.expectedStatus`  | ReportWright `status` | Notes                                                                   |
+  | :------------------------- | :--------------------- | :-------------------- | :---------------------------------------------------------------------- |
+  | `passed`                   | `passed`               | `passed`              |                                                                         |
+  | `failed`                   | `passed`               | `failed`              |                                                                         |
+  | `failed`                   | `failed` (`test.fail`) | `expectedFailure`     | Expected failure.                                                       |
+  | `passed`                   | `failed` (`test.fail`) | `failed`              | Unexpected pass; `metadata.unexpectedPass: true`.                       |
+  | `timedOut`                 | any                    | `timedOut`            | `attempt.metadata.timeoutMs` holds the limit.                           |
+  | `skipped`                  | any                    | `skipped`             |                                                                         |
+  | `interrupted`              | any                    | `interrupted`         |                                                                         |
+  | _no `onTestEnd` received_  | any                    | `interrupted`         | Synthesized at finalization; `INCOMPLETE_ATTEMPT_FINALIZED` diagnostic. |
+
+- **Step status:** a step with an error is `failed` (or `timedOut` when the error message mentions a timeout); a step Playwright never finished (`duration: -1`) is `interrupted`; otherwise `passed`. All step categories (`test.step`, `pw:api`, `expect`, `hook`, `fixture`, ...) are preserved in `step.category` so presentation can filter later.
+- **Cross-project deduplication:** Running one test across multiple Playwright projects (e.g., `chromium` and `firefox`) produces **one** logical `TestCase` (via `createStableTestCaseId`) and **separate** `TestResult` records per project.
+
+## 8. Attachment Handling
+
+- Respects `attachments.enabled`, `includeScreenshots`, `includeVideos`, `includeTraces`, and `maxFileSizeBytes`.
+- **File-backed attachments (`path`):** Preserves `filePath` and normalized `relativePath` and inspects file size safely. Missing files on disk never crash the reporter—metadata is kept with `metadata.missingFile: true` and an `ATTACHMENT_FILE_MISSING` diagnostic.
+- **Type inference:** `image/*` → `screenshot`, `video/*` → `video`, names containing `trace` with a zip content type → `trace`, JSON content types → `json`, `text/*` → `log` (when the name mentions log/stdout/stderr) or `text`, anything else → `custom`.
+- **Size limit:** attachments larger than `maxFileSizeBytes` are kept with `metadata.exceedsMaxFileSize: true` and an `ATTACHMENT_EXCEEDS_MAX_SIZE` diagnostic, never silently dropped.
+- **Disabled collection:** with `attachments.enabled: false`, `attempt.attachments` is omitted entirely.
+- **Buffer-backed attachments (`body`):** Does **not** embed binary `Buffer` payloads into the domain model. Records byte length in `sizeBytes` with `metadata: { source: 'buffer', materialized: false }`.
+
+## 9. Collection Diagnostics
+
+Non-fatal problems are recorded in `dataset.diagnostics` instead of crashing the run:
+
+| Code                           | Meaning                                                                       |
+| :----------------------------- | :---------------------------------------------------------------------------- |
+| `ATTACHMENT_FILE_MISSING`      | Attachment `path` does not exist on disk; metadata kept, `missingFile: true`. |
+| `ATTACHMENT_NO_SOURCE`         | Attachment had neither `path` nor `body`.                                     |
+| `ATTACHMENT_INVALID_ENTRY`     | Attachment entry was not an object; skipped.                                  |
+| `ATTACHMENT_INVALID_METADATA`  | Missing name/content type; fallback values used.                              |
+| `ATTACHMENT_EXCEEDS_MAX_SIZE`  | Attachment exceeds `maxFileSizeBytes`; kept and flagged.                      |
+| `TEST_OUTSIDE_ROOT_DIR`        | Test file is outside the root directory; a fallback ID was used.              |
+| `DUPLICATE_TEST_END_EVENT`     | A second `onTestEnd` for the same attempt was ignored.                        |
+| `INCOMPLETE_ATTEMPT_FINALIZED` | An attempt started but never ended; finalized as `interrupted`.               |
+
+Global runner/worker errors (`onError`) go to `dataset.globalErrors`, never to a test case.
+
+## 10. Known Limitations (M3)
+
+- **In-memory dataset only:** M3 does not write HTML reports or JSON artifacts to disk.
+- **Buffer attachments are not written to disk:** Body-only attachments retain metadata and byte size only until report asset materialization is added in a later milestone.
+- **No standalone static file scanning:** `playwrightAdapter.capabilities.supportsDiscovery` is `false`; test definitions come from Playwright's `onBegin` suite tree.
+- **Browser metadata depends on project configuration:** Browser info is extracted strictly from `project.use` (`browserName`, `defaultBrowserType`, `channel`, `headless`) and is omitted for non-browser projects rather than guessed from project names.
+- **Browser version is not collected:** Playwright's reporter API does not expose the launched browser version, so `BrowserInfo.version` is omitted.
+- **No structured diff:** `ErrorInfo.expected` / `actual` are extracted from Playwright's `Expected:` / `Received:` message lines when present; the full diff remains in `message`, with no separate diff field.
+- **Step timeout detection is heuristic:** Playwright reports no per-step status, so `timedOut` steps are recognised by their error message.
+- **Tests that never start** (e.g., after `maxFailures` or Ctrl+C) appear in `dataset.testCases` and the suite tree but have no `TestResult`; no outcome is invented for them.
+- **Body-backed attachments are not persisted:** see Attachment Handling above.
+
+## 11. Running the Tests
+
+`npm test` runs the unit tests and the real Playwright integration tests in `tests/integration/`. The integration tests launch the Playwright CLI against the **built** reporter in `dist/` (CommonJS and ESM), so run `npm run build` first. They do not launch browsers, so no Playwright browser install is required.

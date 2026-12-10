@@ -1,4 +1,18 @@
 export {
+  createPlaywrightReporter,
+  playwrightAdapter,
+  registerPlaywrightAdapter,
+  ReportWrightPlaywrightReporter,
+  ReportWrightPlaywrightReporter as default,
+  type PlaywrightExecutionSnapshot,
+} from './adapters/playwright/index.js';
+export type {
+  PlaywrightCollectionDiagnostic,
+  PlaywrightExecutionDataset,
+  PlaywrightGlobalError,
+  PlaywrightReporterOptions,
+} from './adapters/playwright/index.js';
+export {
   AdapterNotFoundError,
   AdapterRegistry,
   createAdapterRegistry,

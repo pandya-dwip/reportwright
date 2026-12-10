@@ -13,6 +13,11 @@ export interface MapAttachmentsResult {
   readonly attachments: readonly Attachment[] | undefined;
   /** Non-fatal diagnostics produced while inspecting attachment files or metadata. */
   readonly diagnostics: readonly PlaywrightCollectionDiagnostic[];
+  /**
+   * In-memory bodies of mapped attachments that have no file, keyed by `Attachment.id`.
+   * Kept outside the domain model so report generation can write them as files.
+   */
+  readonly bodies: ReadonlyMap<string, Uint8Array>;
 }
 
 function inferAttachmentType(name: string, contentType: string): AttachmentType {
@@ -65,11 +70,12 @@ export function mapPlaywrightAttachments(
   rootDir?: string,
 ): MapAttachmentsResult {
   if (!config.enabled) {
-    return { attachments: undefined, diagnostics: [] };
+    return { attachments: undefined, diagnostics: [], bodies: new Map() };
   }
 
   const mapped: Attachment[] = [];
   const diagnostics: PlaywrightCollectionDiagnostic[] = [];
+  const bodies = new Map<string, Uint8Array>();
 
   for (let index = 0; index < pwAttachments.length; index += 1) {
     const raw: unknown = pwAttachments[index];
@@ -162,8 +168,13 @@ export function mapPlaywrightAttachments(
       });
     }
 
+    const id = `${idPrefix}-att-${String(index + 1)}`;
+    if (source === 'buffer' && Buffer.isBuffer(attachment.body) && !exceedsMaxFileSize) {
+      bodies.set(id, attachment.body);
+    }
+
     mapped.push({
-      id: `${idPrefix}-att-${String(index + 1)}`,
+      id,
       name,
       type,
       contentType,
@@ -179,5 +190,5 @@ export function mapPlaywrightAttachments(
     });
   }
 
-  return { attachments: mapped, diagnostics };
+  return { attachments: mapped, diagnostics, bodies };
 }

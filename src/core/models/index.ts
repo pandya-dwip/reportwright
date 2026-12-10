@@ -16,6 +16,11 @@ export type {
   TestLanguage,
   TestStatus,
 } from './common.js';
+export type {
+  CollectionDiagnostic,
+  GlobalExecutionError,
+  ReportDataset,
+} from './report-dataset.js';
 export type { ReportMetadata } from './report-metadata.js';
 export type { TestAttempt } from './test-attempt.js';
 export type { TestCase } from './test-case.js';

@@ -14,7 +14,7 @@ describe('Configuration resolution and validation', () => {
 
     expect(resolved).toEqual(DEFAULT_CONFIG);
     expect(resolved.title).toBe('ReportWright Test Report');
-    expect(resolved.theme).toBe('system');
+    expect(resolved.theme).toBe('light');
     expect(resolved.attachments.outputDir).toBe('attachments');
     expect(resolved.discovery.scope).toBe('workspace');
     expect(resolved.report.cleanOutputDir).toBe(true);
@@ -68,6 +68,7 @@ describe('Configuration resolution and validation', () => {
       frameworks: ['playwright'],
     });
     expect(resolved.report).toEqual({
+      enabled: true,
       cleanOutputDir: false,
       includePassedTests: true,
     });

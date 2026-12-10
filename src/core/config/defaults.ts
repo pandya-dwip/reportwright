@@ -20,6 +20,7 @@ export const DEFAULT_EXCLUDES: readonly string[] = Object.freeze([
  * Default report generation settings.
  */
 export const DEFAULT_REPORT_GENERATION_CONFIG: ReportGenerationConfig = Object.freeze({
+  enabled: true,
   cleanOutputDir: true,
   includePassedTests: true,
 });
@@ -56,7 +57,7 @@ export const DEFAULT_CONFIG: ReportWrightConfig = Object.freeze({
   title: 'ReportWright Test Report',
   projectName: 'Default Project',
   outputDir: 'reportwright-report',
-  theme: 'system',
+  theme: 'light',
   adapter: 'playwright',
   report: DEFAULT_REPORT_GENERATION_CONFIG,
   attachments: DEFAULT_ATTACHMENT_CONFIG,

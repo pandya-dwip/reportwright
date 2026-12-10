@@ -12,6 +12,7 @@ export type {
   PlaywrightGlobalError,
   PlaywrightReporterOptions,
 } from './adapters/playwright/index.js';
+export * from './generator/index.js';
 export {
   AdapterNotFoundError,
   AdapterRegistry,
@@ -57,13 +58,16 @@ export type {
   Attachment,
   AttachmentType,
   BrowserInfo,
+  CollectionDiagnostic,
   DiscoveryMetadata,
   EnvironmentInfo,
   ErrorInfo,
   ExecutionMetadata,
   FrameworkId,
   FrameworkInfo,
+  GlobalExecutionError,
   OperatingSystemInfo,
+  ReportDataset,
   ReportMetadata,
   RuntimeInfo,
   SourceLocation,
@@ -88,6 +92,7 @@ export {
 export {
   createReportMetadata,
   CURRENT_REPORT_SCHEMA_VERSION,
+  isCompatibleSchemaVersion,
   type CreateReportMetadataInput,
   type ReportSchemaVersion,
 } from './core/schema/index.js';

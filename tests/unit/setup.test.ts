@@ -10,7 +10,7 @@ describe('ReportWright setup foundation', () => {
 
   it('provides sensible default configuration values', () => {
     expect(DEFAULT_CONFIG.adapter).toBe('playwright');
-    expect(DEFAULT_CONFIG.theme).toBe('system');
+    expect(DEFAULT_CONFIG.theme).toBe('light');
     expect(DEFAULT_CONFIG.outputDir).toBe('reportwright-report');
     expect(DEFAULT_CONFIG.attachments.enabled).toBe(true);
     expect(DEFAULT_CONFIG.discovery.enabled).toBe(true);

@@ -75,6 +75,9 @@ function validateReportSection(raw: unknown, issues: ConfigValidationIssue[]): v
     return;
   }
 
+  if (raw.enabled !== undefined) {
+    validateBoolean(raw.enabled, 'report.enabled', issues);
+  }
   if (raw.cleanOutputDir !== undefined) {
     validateBoolean(raw.cleanOutputDir, 'report.cleanOutputDir', issues);
   }
@@ -244,6 +247,7 @@ export function resolveConfig(userConfig?: ReportWrightUserConfig): ReportWright
   validateConfig(userConfig);
 
   const report: ReportGenerationConfig = Object.freeze({
+    enabled: userConfig.report?.enabled ?? DEFAULT_REPORT_GENERATION_CONFIG.enabled,
     cleanOutputDir:
       userConfig.report?.cleanOutputDir ?? DEFAULT_REPORT_GENERATION_CONFIG.cleanOutputDir,
     includePassedTests:

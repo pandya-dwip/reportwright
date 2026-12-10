@@ -10,15 +10,19 @@ import type {
 import { describe, expect, it, vi } from 'vitest';
 
 import packageJson from '../../../../package.json' with { type: 'json' };
-import { REPORTWRIGHT_VERSION } from '../../../../src/adapters/playwright/adapter.js';
+import { REPORTWRIGHT_VERSION } from '../../../../src/core/version.js';
 import {
   ConfigValidationError,
   createAdapterRegistry,
-  createPlaywrightReporter,
+  createPlaywrightReporter as createReporter,
   playwrightAdapter,
   registerPlaywrightAdapter,
   type PlaywrightExecutionDataset,
 } from '../../../../src/index.js';
+
+/** These lifecycle tests use mock data; report generation is covered by the generator tests. */
+const createPlaywrightReporter: typeof createReporter = (options) =>
+  createReporter({ ...options, report: { enabled: false, ...options?.report } });
 
 function createMockProject(name: string, use: FullProject['use'] = {}, retries = 1): FullProject {
   return {

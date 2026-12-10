@@ -1,7 +1,11 @@
 import type { FullResult } from '@playwright/test/reporter';
 
 import type { ReportWrightUserConfig } from '../../core/config/types.js';
-import type { ErrorInfo } from '../../core/models/common.js';
+import type {
+  CollectionDiagnostic,
+  GlobalExecutionError,
+  ReportDataset,
+} from '../../core/models/report-dataset.js';
 import type { ReportMetadata } from '../../core/models/report-metadata.js';
 import type { TestCase } from '../../core/models/test-case.js';
 import type { TestExecution } from '../../core/models/test-execution.js';
@@ -12,37 +16,17 @@ import type { AdapterRegistry } from '../registry/adapter-registry.js';
 /**
  * Global error captured outside individual test cases via Playwright's `onError` hook.
  */
-export interface PlaywrightGlobalError {
-  /** Normalized error information. */
-  readonly error: ErrorInfo;
-  /** Worker index associated with the error, when provided by Playwright. */
-  readonly workerIndex?: number;
-  /** Parallel worker slot associated with the error, when provided by Playwright. */
-  readonly parallelIndex?: number;
-  /** Project name associated with the worker, when available. */
-  readonly projectName?: string;
-  /** ISO 8601 timestamp when the reporter observed the error. */
-  readonly timestamp: string;
-}
+export type PlaywrightGlobalError = GlobalExecutionError;
 
 /**
  * Non-fatal diagnostic recorded during Playwright execution collection.
  */
-export interface PlaywrightCollectionDiagnostic {
-  /** Machine-readable diagnostic code (e.g., `"ATTACHMENT_FILE_MISSING"`). */
-  readonly code: string;
-  /** Human-readable diagnostic message. */
-  readonly message: string;
-  /** ISO 8601 timestamp when the diagnostic was recorded. */
-  readonly timestamp: string;
-  /** Optional contextual details for debugging. */
-  readonly context?: Readonly<Record<string, unknown>>;
-}
+export type PlaywrightCollectionDiagnostic = CollectionDiagnostic;
 
 /**
  * Immutable snapshot of all ReportWright domain entities collected from a Playwright test run.
  */
-export interface PlaywrightExecutionDataset {
+export interface PlaywrightExecutionDataset extends ReportDataset {
   /** Report-level metadata stamped with the current ReportWright schema version. */
   readonly metadata: ReportMetadata;
   /** Primary normalized execution record for the Playwright run. */

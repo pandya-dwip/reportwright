@@ -2,7 +2,7 @@
 
 ReportWright provides an official Playwright Test reporter (`ReportWrightPlaywrightReporter`) and adapter (`playwrightAdapter`) that collect Playwright execution lifecycle events and normalize them into ReportWright's framework-independent core domain models in memory.
 
-> **Scope note (M3):** This integration collects normalized execution datasets in memory. Static HTML report generation and dashboard rendering are planned for later milestones.
+When the run ends, the reporter also writes a standalone offline HTML report (see [§12 Automatic Report Generation](#12-automatic-report-generation) and [Report Generation](../report-generation.md)).
 
 ## 1. Installation Requirements
 
@@ -12,22 +12,25 @@ ReportWright provides an official Playwright Test reporter (`ReportWrightPlaywri
 
 ## 2. Playwright Version Compatibility
 
-Tested against `@playwright/test` `1.51.x` and designed against Playwright's official `@playwright/test/reporter` contract introduced in `>= 1.40.0`. Only documented Playwright reporter types and lifecycle hooks are used.
+Tested against `@playwright/test` `1.65.x` and designed against Playwright's official `@playwright/test/reporter` contract introduced in `>= 1.40.0`. Only documented Playwright reporter types and lifecycle hooks are used.
 
 ## 3. Reporter Configuration
 
 `ReportWrightPlaywrightReporter` accepts `PlaywrightReporterOptions`, which extends `ReportWrightUserConfig` (validated via `resolveConfig` / `ConfigValidationError`) with reporter-specific options:
 
-| Option        | Type                                                             | Default                      | Description                                                                                                             |
-| :------------ | :--------------------------------------------------------------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| `enabled`     | `boolean`                                                        | `true`                       | Enables or disables event collection for the run.                                                                       |
-| `title`       | `string`                                                         | `'ReportWright Test Report'` | Display report title.                                                                                                   |
-| `projectName` | `string`                                                         | `'Default Project'`          | Project name associated with the execution.                                                                             |
-| `attachments` | `Partial<AttachmentConfig>`                                      | See `DEFAULT_CONFIG`         | Controls attachment collection (`enabled`, `includeScreenshots`, `includeVideos`, `includeTraces`, `maxFileSizeBytes`). |
-| `onComplete`  | `(dataset: PlaywrightExecutionDataset) => void \| Promise<void>` | `undefined`                  | Callback invoked once when the run finalizes.                                                                           |
-| `registry`    | `AdapterRegistry`                                                | `undefined`                  | Optional registry onto which `playwrightAdapter` is explicitly registered.                                              |
-| `executionId` | `string`                                                         | Auto-generated UUID          | Optional explicit execution ID override.                                                                                |
-| `reportId`    | `string`                                                         | Auto-generated UUID          | Optional explicit report ID override.                                                                                   |
+| Option        | Type                                                             | Default                      | Description                                                                                                                                     |
+| :------------ | :--------------------------------------------------------------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`     | `boolean`                                                        | `true`                       | Enables or disables event collection for the run.                                                                                               |
+| `outputDir`   | `string`                                                         | `'reportwright-report'`      | Report directory; relative paths resolve against the directory containing `playwright.config`.                                                  |
+| `theme`       | `'light' \| 'dark' \| 'system'`                                  | `'light'`                    | Initial report theme; readers can switch it in the report.                                                                                      |
+| `report`      | `Partial<ReportGenerationConfig>`                                | See `DEFAULT_CONFIG`         | `enabled` (write the HTML report, default `true`), `cleanOutputDir`, `includePassedTests`.                                                      |
+| `title`       | `string`                                                         | `'ReportWright Test Report'` | Display report title.                                                                                                                           |
+| `projectName` | `string`                                                         | `'Default Project'`          | Project name associated with the execution.                                                                                                     |
+| `attachments` | `Partial<AttachmentConfig>`                                      | See `DEFAULT_CONFIG`         | Attachment collection and copying (`enabled`, `mode`, `outputDir`, `includeScreenshots`, `includeVideos`, `includeTraces`, `maxFileSizeBytes`). |
+| `onComplete`  | `(dataset: PlaywrightExecutionDataset) => void \| Promise<void>` | `undefined`                  | Callback invoked once when the run finalizes.                                                                                                   |
+| `registry`    | `AdapterRegistry`                                                | `undefined`                  | Optional registry onto which `playwrightAdapter` is explicitly registered.                                                                      |
+| `executionId` | `string`                                                         | Auto-generated UUID          | Optional explicit execution ID override.                                                                                                        |
+| `reportId`    | `string`                                                         | Auto-generated UUID          | Optional explicit report ID override.                                                                                                           |
 
 Invalid configuration values throw `ConfigValidationError` immediately when the reporter is constructed.
 
@@ -111,7 +114,7 @@ The returned `PlaywrightExecutionDataset` is shallow-frozen and immutable so int
 
 - **1-based attempt numbers:** Playwright's 0-based `result.retry` maps to `attemptNumber = result.retry + 1`.
 - **Canonical attempt ownership:** Each attempt owns its `errors`, `steps`, `attachments`, `durationMs`, timestamps, and `status`. Previous failed attempts are always preserved when a later retry passes.
-- **Logical `TestResult` status:** Taken from the final attempt; `retryCount` equals `attempts.length - 1`. A test that fails and then passes on retry is `'passed'`, with every earlier failed attempt retained and Playwright's own verdict kept in `result.metadata.outcome` (`'flaky'`). ReportWright does not classify flakiness itself in M3.
+- **Logical `TestResult` status:** Taken from the final attempt; `retryCount` equals `attempts.length - 1`. A test that fails and then passes on retry is `'passed'`, with every earlier failed attempt retained and Playwright's own verdict kept in `result.metadata.outcome` (`'flaky'`). The generated report marks such results as **flaky** (passed after an earlier failed, timed-out, or interrupted attempt).
 - **Exact status mapping** (per attempt, via `normalizeStatus()`; `rawStatus` always holds Playwright's `result.status`):
 
   | Playwright `result.status` | `test.expectedStatus`  | ReportWright `status` | Notes                                                                   |
@@ -135,7 +138,7 @@ The returned `PlaywrightExecutionDataset` is shallow-frozen and immutable so int
 - **Type inference:** `image/*` → `screenshot`, `video/*` → `video`, names containing `trace` with a zip content type → `trace`, JSON content types → `json`, `text/*` → `log` (when the name mentions log/stdout/stderr) or `text`, anything else → `custom`.
 - **Size limit:** attachments larger than `maxFileSizeBytes` are kept with `metadata.exceedsMaxFileSize: true` and an `ATTACHMENT_EXCEEDS_MAX_SIZE` diagnostic, never silently dropped.
 - **Disabled collection:** with `attachments.enabled: false`, `attempt.attachments` is omitted entirely.
-- **Buffer-backed attachments (`body`):** Does **not** embed binary `Buffer` payloads into the domain model. Records byte length in `sizeBytes` with `metadata: { source: 'buffer', materialized: false }`.
+- **Buffer-backed attachments (`body`):** binary payloads are **not** stored in the domain model. The dataset records the byte length in `sizeBytes` with `metadata: { source: 'buffer', materialized: false }`. The reporter keeps the bytes separately and hands them to the report generator, which writes them into the report's `attachments/` folder.
 
 ## 9. Collection Diagnostics
 
@@ -154,18 +157,32 @@ Non-fatal problems are recorded in `dataset.diagnostics` instead of crashing the
 
 Global runner/worker errors (`onError`) go to `dataset.globalErrors`, never to a test case.
 
-## 10. Known Limitations (M3)
+## 10. Known Limitations
 
-- **In-memory dataset only:** M3 does not write HTML reports or JSON artifacts to disk.
-- **Buffer attachments are not written to disk:** Body-only attachments retain metadata and byte size only until report asset materialization is added in a later milestone.
 - **No standalone static file scanning:** `playwrightAdapter.capabilities.supportsDiscovery` is `false`; test definitions come from Playwright's `onBegin` suite tree.
 - **Browser metadata depends on project configuration:** Browser info is extracted strictly from `project.use` (`browserName`, `defaultBrowserType`, `channel`, `headless`) and is omitted for non-browser projects rather than guessed from project names.
 - **Browser version is not collected:** Playwright's reporter API does not expose the launched browser version, so `BrowserInfo.version` is omitted.
 - **No structured diff:** `ErrorInfo.expected` / `actual` are extracted from Playwright's `Expected:` / `Received:` message lines when present; the full diff remains in `message`, with no separate diff field.
 - **Step timeout detection is heuristic:** Playwright reports no per-step status, so `timedOut` steps are recognised by their error message.
 - **Tests that never start** (e.g., after `maxFailures` or Ctrl+C) appear in `dataset.testCases` and the suite tree but have no `TestResult`; no outcome is invented for them.
-- **Body-backed attachments are not persisted:** see Attachment Handling above.
 
 ## 11. Running the Tests
 
-`npm test` runs the unit tests and the real Playwright integration tests in `tests/integration/`. The integration tests launch the Playwright CLI against the **built** reporter in `dist/` (CommonJS and ESM), so run `npm run build` first. They do not launch browsers, so no Playwright browser install is required.
+`npm test` runs the unit tests and the real Playwright integration tests in `tests/integration/`. The integration tests launch the Playwright CLI against the **built** reporter in `dist/` (CommonJS and ESM), so run `npm run build` first. The report UI test (`report-ui.integration.test.ts`) runs a sample project with Chromium and drives the generated report over `file://`, so it needs the Chromium browser installed (`npx playwright install chromium`).
+
+## 12. Automatic Report Generation
+
+After `onEnd`, the reporter finalizes the dataset and calls `generateReport` with the reporter's options. Generation runs before `onComplete`, so `reporter.getReportResult()` is already set inside the callback. The report lands in `outputDir`, resolved against the directory containing `playwright.config`, not the shell's working directory:
+
+```text
+ReportWright report: /path/to/project/reportwright-report/index.html
+```
+
+Open that `index.html` in any browser; no server is needed. See [Report Generation](../report-generation.md) for the contents, offline behaviour, and attachment handling.
+
+- **Disable:** set `report: { enabled: false }` to collect the dataset without writing a report, for example when calling `generateReport` yourself.
+- **Never fails the run:** a generation problem (an invalid dataset or an unsafe `outputDir`) is logged with `console.error` and the Playwright run's result is unchanged.
+- **Inspect the outcome:** when you construct the reporter yourself, `reporter.getReportResult()` returns the `GenerateReportResult` (paths, warnings, summary), and `reporter.getReportError()` returns the error, if any.
+- **Safe cleaning:** the previous report is cleaned only if the directory carries ReportWright's `.reportwright` marker. Add `reportwright-report/` to `.gitignore`.
+
+![Test detail with retry history](../images/report-test-detail.png)

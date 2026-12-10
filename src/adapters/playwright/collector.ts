@@ -86,6 +86,7 @@ export class PlaywrightCollector {
   private readonly pendingAttempts = new Map<string, PendingAttemptState>();
   private readonly globalErrors: PlaywrightGlobalError[] = [];
   private readonly diagnostics: PlaywrightCollectionDiagnostic[] = [];
+  private readonly attachmentBodies = new Map<string, Uint8Array>();
 
   private finalizedDataset: PlaywrightExecutionDataset | undefined;
 
@@ -99,6 +100,14 @@ export class PlaywrightCollector {
 
   getExecutionId(): string {
     return this.executionId;
+  }
+
+  /**
+   * In-memory attachment bodies keyed by `Attachment.id` (attachments without a file path).
+   * Used by report generation; not part of the immutable dataset.
+   */
+  getAttachmentBodies(): ReadonlyMap<string, Uint8Array> {
+    return this.attachmentBodies;
   }
 
   isFinalized(): boolean {
@@ -189,6 +198,9 @@ export class PlaywrightCollector {
     state.attempts.push(mapped.attempt);
     state.attemptStatuses.push(mapped.mappedStatus);
     this.diagnostics.push(...mapped.diagnostics);
+    for (const [id, body] of mapped.attachmentBodies) {
+      this.attachmentBodies.set(id, body);
+    }
   }
 
   onError(pwError: PwTestError, workerInfo?: WorkerInfo): void {

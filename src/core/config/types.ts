@@ -25,6 +25,8 @@ export type DiscoveryScope = 'workspace' | 'paths';
  * Optional report generation settings.
  */
 export interface ReportGenerationConfig {
+  /** Whether report artifacts (HTML report and `data/report.json`) are generated. */
+  readonly enabled: boolean;
   /** Whether to clean `outputDir` before generating new report artifacts. */
   readonly cleanOutputDir: boolean;
   /** Whether passed test cases are included in generated report views. */

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type {
   FullConfig,
   FullResult,
@@ -12,7 +13,10 @@ import type {
 
 import { resolveConfig } from '../../core/config/resolve.js';
 import type { ReportWrightConfig, ReportWrightUserConfig } from '../../core/config/types.js';
-import { registerPlaywrightAdapter, REPORTWRIGHT_VERSION } from './adapter.js';
+import { REPORTWRIGHT_VERSION } from '../../core/version.js';
+import { generateReport } from '../../generator/generate.js';
+import type { GenerateReportResult } from '../../generator/types.js';
+import { registerPlaywrightAdapter } from './adapter.js';
 import { PlaywrightCollector } from './collector.js';
 import type { PlaywrightExecutionDataset, PlaywrightReporterOptions } from './types.js';
 
@@ -45,6 +49,10 @@ export class ReportWrightPlaywrightReporter implements Reporter {
 
   private finalizedDataset: PlaywrightExecutionDataset | undefined;
   private completionDelivered = false;
+  private reportAttempted = false;
+  private reportResult: GenerateReportResult | undefined;
+  private reportError: unknown;
+  private configDir = process.cwd();
 
   constructor(options: PlaywrightReporterOptions = {}) {
     this.enabled = options.enabled ?? true;
@@ -100,7 +108,23 @@ export class ReportWrightPlaywrightReporter implements Reporter {
     return this.finalizedDataset;
   }
 
+  /**
+   * Returns the generated HTML report's location and summary, or `undefined` when report generation
+   * is disabled, has not run yet, or failed (see `getReportError()`).
+   */
+  getReportResult(): GenerateReportResult | undefined {
+    return this.reportResult;
+  }
+
+  /** Returns the error that stopped report generation, if any. */
+  getReportError(): unknown {
+    return this.reportError;
+  }
+
   onBegin(config: FullConfig, suite: Suite): void {
+    if (config.configFile !== undefined) {
+      this.configDir = path.dirname(config.configFile);
+    }
     this.collector?.onBegin(config, suite);
   }
 
@@ -138,6 +162,24 @@ export class ReportWrightPlaywrightReporter implements Reporter {
     }
 
     this.finalizedDataset ??= this.collector.finalize(fullResult);
+
+    if (!this.reportAttempted && this.config.report.enabled) {
+      this.reportAttempted = true;
+      try {
+        this.reportResult = await generateReport(this.finalizedDataset, {
+          ...this.config,
+          baseDir: this.configDir,
+          attachmentBodies: this.collector.getAttachmentBodies(),
+        });
+        console.log(`\nReportWright report: ${this.reportResult.indexHtmlPath}\n`);
+      } catch (error) {
+        // Report problems must never fail the test run; the error stays available for inspection.
+        this.reportError = error;
+        console.error(
+          `ReportWright: report generation failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
 
     if (!this.completionDelivered && this.onComplete !== undefined) {
       this.completionDelivered = true;

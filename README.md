@@ -2,30 +2,79 @@
 
 ReportWright is an open-source, Playwright-focused test reporting package designed to help QA engineers discover, explore, analyze, and understand their automated test suites through a modern static reporting dashboard.
 
-> **Development Status:** ReportWright is under active development (M3 — Playwright Reporter Integration complete). Core data models, configuration resolution, stable test identity, normalization helpers, adapter registry, and Playwright execution collection are implemented; HTML report generation and dashboard UI are **not yet implemented**.
+> **Development status:** pre-release. Playwright collection (M3) and the offline HTML report (M4/M5) are implemented. Standalone test discovery and other framework adapters are planned.
 
-## Product Vision
+![ReportWright report overview](./docs/images/report-overview.png)
 
-ReportWright aims to provide a self-contained, offline-capable reporting experience without requiring a backend server, database, or external hosting service:
+## Overview
 
-- **Offline Static HTML Reports:** Generate portable reports that work directly from disk or CI artifacts.
-- **Zero Backend Dependency:** No database, daemon, or external service required.
-- **Playwright-First, Extensible Architecture:** Starting with Playwright Test, with an adapter architecture designed for cross-language test discovery and reporting.
+ReportWright produces a self-contained HTML report from your test runs:
 
-## Playwright Integration
+- **Offline static report:** open `index.html` straight from disk or a CI artifact. No server, database, CDN, or network access is needed.
+- **Built for analysis:** pass rate and status breakdown, per-project results, full retry history with errors, steps, and attachments, failure grouping, and flaky-test detection.
+- **Playwright-first, framework-independent core:** the generator works on a neutral data model, so other frameworks can plug in later.
 
-ReportWright integrates with `@playwright/test` (`>= 1.40.0`) via `ReportWrightPlaywrightReporter` and `playwrightAdapter` to collect test cases, nested suites, retry attempts, nested steps, errors, attachments, and execution metadata into framework-independent core models in memory.
+## Installation
 
-See the [Playwright Integration Guide](./docs/integrations/playwright.md) and the [example Playwright project](./examples/playwright-project/playwright.config.ts) for configuration and dataset access details.
+ReportWright is not yet published to npm. Until then, build it from this repository and install it into your project:
+
+```bash
+npm install
+npm run build
+npm pack                      # creates reportwright-0.1.0.tgz
+cd ../your-project
+npm install ../reportwright/reportwright-0.1.0.tgz
+```
+
+Requirements: Node.js `>= 20` and `@playwright/test >= 1.40` (a peer dependency; ReportWright does not bundle Playwright).
+
+## Playwright Reporter Setup
+
+```ts
+// playwright.config.ts
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  retries: 1,
+  reporter: [
+    ['list'],
+    [
+      'reportwright',
+      { title: 'Storefront E2E', projectName: 'storefront', outputDir: 'reportwright-report' },
+    ],
+  ],
+});
+```
+
+## Generating and Opening the Report
+
+Run your tests as usual:
+
+```bash
+npx playwright test
+# ReportWright report: /path/to/project/reportwright-report/index.html
+```
+
+Open the printed `index.html` by double-clicking it or with `open` (macOS), `xdg-open` (Linux), or `start` (Windows). Keep the whole `reportwright-report/` folder together when sharing it, and add it to `.gitignore`.
+
+To generate a report from your own data, call the API directly:
+
+```ts
+import { generateReport } from 'reportwright';
+
+const { indexHtmlPath } = await generateReport(dataset, { outputDir: 'reportwright-report' });
+```
+
+Further reading:
+
+- [Playwright Integration Guide](./docs/integrations/playwright.md): reporter options, collected data, automatic generation.
+- [Report Generation](./docs/report-generation.md): validation, output structure, attachments, offline behaviour, API, limitations.
+- [Example Playwright project](./examples/playwright-project/playwright.config.ts)
 
 ## Planned Features
 
-The following capabilities are planned for upcoming milestones (not yet implemented):
-
-- Static HTML report generation and offline asset bundling.
-- Modern analytics dashboard with light, dark, and system themes.
 - Standalone static test case discovery and suite inventory.
-- Failure analysis, flakiness tracking, and cross-run comparison.
+- Cross-run history and flaky trends.
 - Additional framework adapters (`pytest`, `junit`, `nunit`/`xunit`, `phpunit`, `rspec`).
 
 ## Technology Stack
@@ -36,10 +85,6 @@ The following capabilities are planned for upcoming milestones (not yet implemen
 - **Testing:** `vitest`
 - **Linting & Formatting:** `eslint`, `prettier`
 - **Initial Target Framework:** Playwright Test (`@playwright/test`)
-
-## Installation Status
-
-ReportWright is not yet published for production use on npm. The package is under active initial development.
 
 ## Development Setup
 
@@ -57,7 +102,7 @@ npm run typecheck     # Run TypeScript type checking
 npm run lint          # Run ESLint across the repository
 npm run format        # Format files with Prettier
 npm run format:check  # Check formatting without modifying files
-npm run test          # Run unit tests with Vitest
+npm run test          # Run unit and integration tests (build first; the report UI test needs Chromium)
 npm run test:watch    # Run Vitest in watch mode
 npm run build         # Build ESM, CommonJS, and TypeScript declarations into dist/
 npm run dev           # Build in watch mode
@@ -83,8 +128,8 @@ reportwright/
 │   ├── reporter/           # Reporter entry points (planned)
 │   ├── discovery/
 │   │   └── adapters/       # Test discovery adapters (planned)
-│   ├── generator/          # Static report generator (planned)
-│   ├── dashboard/          # Dashboard UI assets (planned)
+│   ├── generator/          # Validation, serialization, assets, and HTML report generation
+│   ├── dashboard/          # Report UI (bundled into dist/dashboard)
 │   │   ├── components/
 │   │   ├── pages/
 │   │   ├── styles/
@@ -93,7 +138,8 @@ reportwright/
 ├── tests/
 │   ├── unit/               # Unit tests
 │   ├── integration/        # Playwright integration tests
-│   └── fixtures/           # Test fixtures
+│   ├── fixtures/           # Test fixtures
+│   └── helpers/            # Sample Playwright project used by integration tests
 ├── examples/
 │   └── playwright-project/ # Example Playwright configuration and specs
 └── docs/                   # Architecture and integration documentation

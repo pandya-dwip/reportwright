@@ -5,12 +5,10 @@ import type {
   ExecutionAdapterResult,
   TestFrameworkAdapter,
 } from '../../core/adapters/types.js';
+import { REPORTWRIGHT_VERSION } from '../../core/version.js';
 import type { AdapterRegistry } from '../registry/adapter-registry.js';
 import { PlaywrightCollector } from './collector.js';
 import type { PlaywrightGlobalError } from './types.js';
-
-/** ReportWright package version stamped into report metadata. Keep in sync with package.json. */
-export const REPORTWRIGHT_VERSION = '0.1.0';
 
 /**
  * Expected `rawData` payload shape when calling `playwrightAdapter.execution.normalizeExecution(...)`.

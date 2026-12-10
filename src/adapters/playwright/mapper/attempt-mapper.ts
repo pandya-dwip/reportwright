@@ -14,6 +14,8 @@ export interface MapAttemptOutput {
   readonly attempt: TestAttempt;
   readonly mappedStatus: MappedPlaywrightStatus;
   readonly diagnostics: readonly PlaywrightCollectionDiagnostic[];
+  /** In-memory attachment bodies keyed by `Attachment.id`. */
+  readonly attachmentBodies: ReadonlyMap<string, Uint8Array>;
 }
 
 /**
@@ -98,5 +100,6 @@ export function mapPlaywrightAttempt(
     attempt,
     mappedStatus,
     diagnostics: attachmentResult.diagnostics,
+    attachmentBodies: attachmentResult.bodies,
   };
 }

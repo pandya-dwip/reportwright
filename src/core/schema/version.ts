@@ -17,6 +17,18 @@ export const CURRENT_REPORT_SCHEMA_VERSION = '1.0.0' as const;
 export type ReportSchemaVersion = typeof CURRENT_REPORT_SCHEMA_VERSION | (string & {});
 
 /**
+ * Returns `true` when report data stamped with `version` can be read by this package:
+ * the `MAJOR` component must equal that of `CURRENT_REPORT_SCHEMA_VERSION`.
+ */
+export function isCompatibleSchemaVersion(version: unknown): boolean {
+  if (typeof version !== 'string') {
+    return false;
+  }
+  const match = /^(\d+)\.\d+\.\d+$/.exec(version);
+  return match?.[1] === CURRENT_REPORT_SCHEMA_VERSION.split('.')[0];
+}
+
+/**
  * Input options for creating a `ReportMetadata` record stamped with the current schema version.
  */
 export interface CreateReportMetadataInput {

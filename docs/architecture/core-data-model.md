@@ -21,10 +21,8 @@ erDiagram
     TestCase ||--o{ TestResult : "testCaseId"
     TestResult ||--|{ TestAttempt : "attempts"
     TestAttempt ||--o{ TestStep : "steps"
-    TestResult ||--o{ TestStep : "steps"
     TestStep ||--o{ TestStep : "parentStepId / steps"
     TestAttempt ||--o{ Attachment : "attachments"
-    TestResult ||--o{ Attachment : "attachments"
 ```
 
 ## 3. Domain Entities
@@ -57,18 +55,18 @@ Represents a single test execution run.
 Represents the outcome of executing one `TestCase` within one `TestExecution` (optionally scoped to a specific `projectName` and `browser`).
 
 - Links `testCaseId` and `executionId`.
-- Tracks final `status` (`TestStatus`), optional `rawStatus`, `durationMs`, `startedAt`, optional `finishedAt`, `retryCount`, and the ordered `attempts` array.
-- Result-level `errors`, `steps`, and `attachments` are optional so adapters can store them per attempt, at the result level (for flat frameworks), or omit them when unsupported.
+- Tracks aggregate outcome information: final `status` (`TestStatus`), optional `rawStatus`, total `durationMs`, overall `startedAt`, optional `finishedAt`, `retryCount`, and the ordered `attempts` array.
+- Does not store mutable copies of `errors`, `steps`, or `attachments`; `TestAttempt` is the canonical owner of individual execution details.
 
 ### `TestAttempt` ([test-attempt.ts](../../src/core/models/test-attempt.ts))
 
 Represents one individual execution attempt of a test case (1-based `attemptNumber`: `1` for initial run, `2` for first retry, etc.).
 
-- Preserves per-attempt `status`, optional `rawStatus`, `durationMs`, timestamps, `errors`, `steps`, `attachments`, and optional `workerIndex`.
+- Canonical owner of per-attempt `status`, optional `rawStatus`, `durationMs`, timestamps, `errors`, `steps`, `attachments`, and optional `workerIndex`.
 
 ### `TestStep` ([test-step.ts](../../src/core/models/test-step.ts))
 
-Represents an action, assertion, hook, fixture, or logical step within an attempt or result.
+Represents an action, assertion, hook, fixture, or logical step within a `TestAttempt`.
 
 - Supports nested trees via both `parentStepId` and recursive `steps`.
 - `startedAt` and `finishedAt` are optional because some test frameworks only emit step durations.

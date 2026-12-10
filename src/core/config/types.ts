@@ -1,3 +1,5 @@
+import type { FrameworkId, TestLanguage } from '../models/common.js';
+
 /**
  * Supported color themes for the ReportWright dashboard.
  */
@@ -7,12 +9,27 @@ export type ReportTheme = 'light' | 'dark' | 'system';
  * Supported test framework adapters.
  * Extensible via custom adapter identifiers while preserving autocomplete for built-in adapters.
  */
-export type FrameworkAdapter = 'playwright' | (string & {});
+export type FrameworkAdapter = FrameworkId;
 
 /**
  * Strategy for handling test attachments in generated static reports.
  */
 export type AttachmentMode = 'copy' | 'inline' | 'link';
+
+/**
+ * Scope governing how static test discovery searches for test files.
+ */
+export type DiscoveryScope = 'workspace' | 'paths';
+
+/**
+ * Optional report generation settings.
+ */
+export interface ReportGenerationConfig {
+  /** Whether to clean `outputDir` before generating new report artifacts. */
+  readonly cleanOutputDir: boolean;
+  /** Whether passed test cases are included in generated report views. */
+  readonly includePassedTests: boolean;
+}
 
 /**
  * Configuration options for test execution attachments.
@@ -22,6 +39,8 @@ export interface AttachmentConfig {
   readonly enabled: boolean;
   /** Strategy used to store or reference attachment files. */
   readonly mode: AttachmentMode;
+  /** Output subdirectory (relative to report `outputDir`) for copied attachments. */
+  readonly outputDir: string;
   /** Include screenshot attachments in the report. */
   readonly includeScreenshots: boolean;
   /** Include video attachments in the report. */
@@ -38,10 +57,18 @@ export interface AttachmentConfig {
 export interface DiscoveryConfig {
   /** Whether test discovery is enabled. */
   readonly enabled: boolean;
-  /** Glob patterns matching test files during discovery. */
+  /** Scope used to determine which files participate in discovery. */
+  readonly scope: DiscoveryScope;
+  /** Glob patterns matching included test files during discovery. */
   readonly testMatch: readonly string[];
+  /** Glob patterns specifically excluded from test discovery. */
+  readonly exclude: readonly string[];
   /** Optional root directory for test discovery. */
   readonly rootDir?: string;
+  /** Optional filter restricting discovery to specific programming languages. */
+  readonly languages?: readonly TestLanguage[];
+  /** Optional filter restricting discovery to specific test frameworks. */
+  readonly frameworks?: readonly FrameworkId[];
 }
 
 /**
@@ -56,8 +83,12 @@ export interface ReportWrightConfig {
   readonly outputDir: string;
   /** Color theme for the reporting dashboard. */
   readonly theme: ReportTheme;
-  /** Selected framework adapter identifier. */
+  /** Primary selected framework adapter identifier. */
   readonly adapter: FrameworkAdapter;
+  /** Optional ordered list of enabled/preferred framework adapters. */
+  readonly adapters?: readonly FrameworkAdapter[];
+  /** Optional report generation settings. */
+  readonly report: ReportGenerationConfig;
   /** Attachment handling configuration. */
   readonly attachments: AttachmentConfig;
   /** Test discovery configuration. */
@@ -69,7 +100,7 @@ export interface ReportWrightConfig {
 }
 
 /**
- * User-supplied partial configuration accepted by future ReportWright entry points.
+ * User-supplied partial configuration accepted by ReportWright configuration entry points.
  */
 export interface ReportWrightUserConfig {
   readonly title?: string;
@@ -77,6 +108,8 @@ export interface ReportWrightUserConfig {
   readonly outputDir?: string;
   readonly theme?: ReportTheme;
   readonly adapter?: FrameworkAdapter;
+  readonly adapters?: readonly FrameworkAdapter[];
+  readonly report?: Partial<ReportGenerationConfig>;
   readonly attachments?: Partial<AttachmentConfig>;
   readonly discovery?: Partial<DiscoveryConfig>;
   readonly exclude?: readonly string[];

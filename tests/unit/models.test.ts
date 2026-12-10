@@ -99,7 +99,8 @@ describe('Core domain models', () => {
     expect(minimalTestCase.sourceLocation).toBeUndefined();
     expect(minimalTestCase.discovery).toBeUndefined();
     expect(minimalExecution.finishedAt).toBeUndefined();
-    expect(minimalResult.steps).toBeUndefined();
+    expect(minimalResult.finishedAt).toBeUndefined();
+    expect(minimalAttempt.steps).toBeUndefined();
     expect(minimalAttachment.sizeBytes).toBeUndefined();
   });
 
@@ -235,14 +236,63 @@ describe('Core domain models', () => {
       finishedAt: '2026-12-10T08:01:06.850Z',
       retryCount: 1,
       attempts: [failedAttempt, passedRetry],
-      errors: [],
     };
 
     expect(result.attempts).toHaveLength(2);
     expect(result.attempts[0]?.status).toBe('failed');
+    expect(result.attempts[0]?.errors).toHaveLength(1);
+    expect(result.attempts[0]?.attachments).toHaveLength(1);
     expect(result.attempts[1]?.status).toBe('passed');
+    expect(result.attempts[1]?.errors).toEqual([]);
     expect(result.retryCount).toBe(1);
     expect(result.status).toBe('passed');
+  });
+
+  it('enforces TestAttempt ownership of errors, steps, and attachments over TestResult', () => {
+    const verifyOwnershipContracts = (): readonly unknown[] => {
+      const resultWithErrors: TestResult = {
+        id: 'res-own-1',
+        testCaseId: 'tc-1',
+        executionId: 'exec-1',
+        status: 'failed',
+        durationMs: 100,
+        startedAt: '2026-12-10T08:00:00.000Z',
+        retryCount: 0,
+        attempts: [],
+        // @ts-expect-error: errors belong on TestAttempt, not duplicated on TestResult
+        errors: [],
+      };
+
+      const resultWithSteps: TestResult = {
+        id: 'res-own-2',
+        testCaseId: 'tc-1',
+        executionId: 'exec-1',
+        status: 'passed',
+        durationMs: 100,
+        startedAt: '2026-12-10T08:00:00.000Z',
+        retryCount: 0,
+        attempts: [],
+        // @ts-expect-error: steps belong on TestAttempt, not duplicated on TestResult
+        steps: [],
+      };
+
+      const resultWithAttachments: TestResult = {
+        id: 'res-own-3',
+        testCaseId: 'tc-1',
+        executionId: 'exec-1',
+        status: 'passed',
+        durationMs: 100,
+        startedAt: '2026-12-10T08:00:00.000Z',
+        retryCount: 0,
+        attempts: [],
+        // @ts-expect-error: attachments belong on TestAttempt, not duplicated on TestResult
+        attachments: [],
+      };
+
+      return [resultWithErrors, resultWithSteps, resultWithAttachments];
+    };
+
+    expect(verifyOwnershipContracts).toBeTypeOf('function');
   });
 
   it('supports discovered-only tests and orphaned executed tests without current source files', () => {

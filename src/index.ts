@@ -1,13 +1,44 @@
-export { DEFAULT_CONFIG } from './core/config/index.js';
+export {
+  AdapterNotFoundError,
+  AdapterRegistry,
+  createAdapterRegistry,
+  DuplicateAdapterError,
+  InvalidAdapterError,
+} from './adapters/registry/index.js';
+export type {
+  AdapterCapabilities,
+  DiscoveryAdapterInput,
+  DiscoveryAdapterResult,
+  ExecutionAdapterInput,
+  ExecutionAdapterResult,
+  TestDiscoveryCapability,
+  TestExecutionCapability,
+  TestFrameworkAdapter,
+} from './core/adapters/index.js';
+export {
+  ConfigValidationError,
+  DEFAULT_CONFIG,
+  resolveConfig,
+  validateConfig,
+} from './core/config/index.js';
 export type {
   AttachmentConfig,
   AttachmentMode,
+  ConfigValidationIssue,
   DiscoveryConfig,
+  DiscoveryScope,
   FrameworkAdapter,
+  ReportGenerationConfig,
   ReportTheme,
   ReportWrightConfig,
   ReportWrightUserConfig,
 } from './core/config/index.js';
+export {
+  createCanonicalTestIdentity,
+  createStableTestCaseId,
+  normalizeRelativePath,
+  type StableTestIdentityInput,
+} from './core/identity/index.js';
 export type {
   Attachment,
   AttachmentType,
@@ -31,6 +62,21 @@ export type {
   TestStep,
   TestSuite,
 } from './core/models/index.js';
+export {
+  calculateDurationMs,
+  normalizeDurationMs,
+  normalizeStatus,
+  normalizeTimestamp,
+  type DurationUnit,
+  type NormalizedStatusResult,
+  type TimestampInput,
+} from './core/normalization/index.js';
+export {
+  createReportMetadata,
+  CURRENT_REPORT_SCHEMA_VERSION,
+  type CreateReportMetadataInput,
+  type ReportSchemaVersion,
+} from './core/schema/index.js';
 
 /**
  * Canonical package identifier for ReportWright.

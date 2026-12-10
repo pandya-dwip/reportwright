@@ -1,4 +1,9 @@
-import type { AttachmentConfig, DiscoveryConfig, ReportWrightConfig } from './types.js';
+import type {
+  AttachmentConfig,
+  DiscoveryConfig,
+  ReportGenerationConfig,
+  ReportWrightConfig,
+} from './types.js';
 
 /**
  * Default directories and file patterns excluded from test discovery and reporting.
@@ -12,11 +17,20 @@ export const DEFAULT_EXCLUDES: readonly string[] = Object.freeze([
 ]);
 
 /**
+ * Default report generation settings.
+ */
+export const DEFAULT_REPORT_GENERATION_CONFIG: ReportGenerationConfig = Object.freeze({
+  cleanOutputDir: true,
+  includePassedTests: true,
+});
+
+/**
  * Default attachment handling configuration.
  */
 export const DEFAULT_ATTACHMENT_CONFIG: AttachmentConfig = Object.freeze({
   enabled: true,
   mode: 'copy',
+  outputDir: 'attachments',
   includeScreenshots: true,
   includeVideos: true,
   includeTraces: true,
@@ -27,10 +41,12 @@ export const DEFAULT_ATTACHMENT_CONFIG: AttachmentConfig = Object.freeze({
  */
 export const DEFAULT_DISCOVERY_CONFIG: DiscoveryConfig = Object.freeze({
   enabled: true,
+  scope: 'workspace',
   testMatch: Object.freeze([
     '**/*.spec.{ts,js,mts,mjs,cts,cjs}',
     '**/*.test.{ts,js,mts,mjs,cts,cjs}',
   ]),
+  exclude: Object.freeze([]),
 });
 
 /**
@@ -42,6 +58,7 @@ export const DEFAULT_CONFIG: ReportWrightConfig = Object.freeze({
   outputDir: 'reportwright-report',
   theme: 'system',
   adapter: 'playwright',
+  report: DEFAULT_REPORT_GENERATION_CONFIG,
   attachments: DEFAULT_ATTACHMENT_CONFIG,
   discovery: DEFAULT_DISCOVERY_CONFIG,
   exclude: DEFAULT_EXCLUDES,

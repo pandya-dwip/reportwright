@@ -10,6 +10,9 @@ import type { TestStep } from './test-step.js';
 
 /**
  * Represents a single execution attempt of a test case, including retries.
+ *
+ * `TestAttempt` is the canonical owner of individual execution details:
+ * attempt-level status, duration, timestamps, errors, steps, and attachments.
  * Each retry produces a distinct `TestAttempt` so earlier diagnostics are never lost.
  */
 export interface TestAttempt {

@@ -5,7 +5,7 @@ import type { TestCase } from '../../core/models/test-case.js';
 import type { TestExecution } from '../../core/models/test-execution.js';
 import type { TestResult } from '../../core/models/test-result.js';
 import type { TestSuite } from '../../core/models/test-suite.js';
-import { isFlakyResult } from '../../generator/summary.js';
+import { isDiscoveredTestCase, isFlakyResult } from '../../generator/summary.js';
 import type { ReportAssetInfo, ReportDocument } from '../../generator/types.js';
 import { severityRank } from './format.js';
 
@@ -15,6 +15,8 @@ export interface TestCaseEntry {
   /** Most severe result status, or `undefined` when the test case was not executed. */
   readonly worstStatus: TestStatus | undefined;
   readonly flaky: boolean;
+  /** Found by static discovery (whether or not it was executed). */
+  readonly discovered: boolean;
   readonly durationMs: number;
   readonly searchText: string;
   readonly projects: ReadonlySet<string>;
@@ -40,6 +42,8 @@ export interface ReportIndex {
   readonly projects: readonly string[];
   readonly browsers: readonly string[];
   readonly tags: readonly string[];
+  readonly languages: readonly string[];
+  readonly frameworks: readonly string[];
 }
 
 const UNAVAILABLE_ASSET: ReportAssetInfo = {
@@ -68,6 +72,8 @@ export function buildIndex(doc: ReportDocument): ReportIndex {
   const projects = new Set<string>();
   const browsers = new Set<string>();
   const tags = new Set<string>();
+  const languages = new Set<string>();
+  const frameworks = new Set<string>();
 
   for (const result of dataset.results) {
     resultById.set(result.id, result);
@@ -95,11 +101,14 @@ export function buildIndex(doc: ReportDocument): ReportIndex {
     for (const tag of testCase.tags) {
       tags.add(tag);
     }
+    languages.add(testCase.language);
+    frameworks.add(testCase.framework);
     return {
       testCase,
       results,
       worstStatus,
       flaky: results.some(isFlakyResult),
+      discovered: isDiscoveredTestCase(testCase),
       durationMs: results.reduce((sum, result) => sum + result.durationMs, 0),
       searchText: [testCase.fullTitle, testCase.relativeFilePath ?? testCase.filePath ?? '']
         .join('\n')
@@ -137,5 +146,7 @@ export function buildIndex(doc: ReportDocument): ReportIndex {
     projects: [...projects].sort(),
     browsers: [...browsers].sort(),
     tags: [...tags].sort(),
+    languages: [...languages].sort(),
+    frameworks: [...frameworks].sort(),
   };
 }

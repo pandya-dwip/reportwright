@@ -34,7 +34,7 @@ Tested against `@playwright/test` `1.65.x` and designed against Playwright's off
 
 Invalid configuration values throw `ConfigValidationError` immediately when the reporter is constructed.
 
-**Relative paths.** `relativeFilePath`, source locations, and attachment `relativePath` are resolved against `discovery.rootDir` when set, otherwise against Playwright's reporter `config.rootDir` (which Playwright sets to the configured `testDir`). A test at `<testDir>/auth.spec.ts` therefore gets `relativeFilePath: 'auth.spec.ts'`. Set `discovery: { rootDir: process.cwd() }` for repository-relative paths.
+**Relative paths.** `relativeFilePath`, source locations, and attachment `relativePath` are resolved against `discovery.rootDir` when set, otherwise against Playwright's reporter `config.rootDir` (which Playwright sets to the configured `testDir`). A test at `<testDir>/auth.spec.ts` therefore gets `relativeFilePath: 'auth.spec.ts'`. A relative `discovery.rootDir` is resolved against the directory containing `playwright.config`, like `outputDir`. Set `discovery: { rootDir: '.' }` for paths relative to the config directory. Static discovery uses the same root, so discovered and executed tests get the same IDs.
 
 ## 4. Registering ReportWright in `playwright.config.ts`
 
@@ -159,7 +159,7 @@ Global runner/worker errors (`onError`) go to `dataset.globalErrors`, never to a
 
 ## 10. Known Limitations
 
-- **No standalone static file scanning:** `playwrightAdapter.capabilities.supportsDiscovery` is `false`; test definitions come from Playwright's `onBegin` suite tree.
+- **Discovery does not follow Playwright's filters:** static discovery lists every test declared in source; tests removed by `grep`, `testIgnore`, `testMatch` or `.only` are shown as **not executed**. Tests declared in loops or with computed titles are not discovered statically (they still appear when executed). See [Test Discovery](../test-discovery.md#16-known-limitations).
 - **Browser metadata depends on project configuration:** Browser info is extracted strictly from `project.use` (`browserName`, `defaultBrowserType`, `channel`, `headless`) and is omitted for non-browser projects rather than guessed from project names.
 - **Browser version is not collected:** Playwright's reporter API does not expose the launched browser version, so `BrowserInfo.version` is omitted.
 - **No structured diff:** `ErrorInfo.expected` / `actual` are extracted from Playwright's `Expected:` / `Received:` message lines when present; the full diff remains in `message`, with no separate diff field.
@@ -168,7 +168,7 @@ Global runner/worker errors (`onError`) go to `dataset.globalErrors`, never to a
 
 ## 11. Running the Tests
 
-`npm test` runs the unit tests and the real Playwright integration tests in `tests/integration/`. The integration tests launch the Playwright CLI against the **built** reporter in `dist/` (CommonJS and ESM), so run `npm run build` first. The report UI test (`report-ui.integration.test.ts`) runs a sample project with Chromium and drives the generated report over `file://`, so it needs the Chromium browser installed (`npx playwright install chromium`).
+`npm test` runs the unit tests and the real Playwright integration tests in `tests/integration/`. The integration tests launch the Playwright CLI against the **built** reporter in `dist/` (CommonJS and ESM), so run `npm run build` first. The report UI test (`report-ui.integration.test.ts`) and the discovery test (`discovery.integration.test.ts`) run sample projects with Chromium and drive the generated report over `file://`, so they need the Chromium browser installed (`npx playwright install chromium`).
 
 ## 12. Automatic Report Generation
 
@@ -186,3 +186,15 @@ Open that `index.html` in any browser; no server is needed. See [Report Generati
 - **Safe cleaning:** the previous report is cleaned only if the directory carries ReportWright's `.reportwright` marker. Add `reportwright-report/` to `.gitignore`.
 
 ![Test detail with retry history](../images/report-test-detail.png)
+
+## 13. Static Test Discovery
+
+With `discovery.enabled` (the default), the reporter also reads the test files under the discovery root, without executing them, and adds the tests that did not run to the report: tests filtered out by `grep`, `testIgnore` or `testMatch`, tests in projects that were not selected, and tests the run never reached. Only Playwright Test in JavaScript and TypeScript is discovered.
+
+- **Root:** `discovery.rootDir` resolved against the config directory, otherwise Playwright's `testDir`: the same root as the execution IDs, so a test that ran and its discovered declaration are one test case.
+- **Once, in parallel:** the scan starts in `onBegin` and is awaited before the report is generated. It runs only when report generation is enabled.
+- **Never fails the run:** if discovery fails, the report is written from execution data alone, with a `DISCOVERY_FAILED` diagnostic and a console warning.
+- **Disable:** `discovery: { enabled: false }` restores the execution-only report.
+- **Inspect:** `reporter.getDiscoveryResult()` returns the `DiscoveryResult` (or `undefined` when discovery was disabled or failed). `playwrightAdapter.capabilities.supportsDiscovery` is `true`, and `playwrightAdapter.discovery.discover({ rootDir, config })` runs the same scan without Playwright.
+
+See [Test Discovery](../test-discovery.md) for the supported declarations, configuration, merge rules and diagnostics.

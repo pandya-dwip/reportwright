@@ -1,11 +1,15 @@
 import type { FullConfig, FullResult, Suite } from '@playwright/test/reporter';
 
 import type {
+  DiscoveryAdapterInput,
+  DiscoveryAdapterResult,
   ExecutionAdapterInput,
   ExecutionAdapterResult,
   TestFrameworkAdapter,
 } from '../../core/adapters/types.js';
 import { REPORTWRIGHT_VERSION } from '../../core/version.js';
+import { playwrightDiscoveryAdapter } from '../../discovery/adapters/playwright.js';
+import { discoverTests } from '../../discovery/discover.js';
 import type { AdapterRegistry } from '../registry/adapter-registry.js';
 import { PlaywrightCollector } from './collector.js';
 import type { PlaywrightGlobalError } from './types.js';
@@ -38,9 +42,8 @@ function isPlaywrightExecutionSnapshot(rawData: unknown): rawData is PlaywrightE
 }
 
 /**
- * Official Playwright adapter implementing ReportWright's `TestFrameworkAdapter` contract.
- * Advertises execution-result normalization (`supportsExecution: true`) without faking
- * standalone static filesystem discovery (`supportsDiscovery: false`).
+ * Official Playwright adapter implementing ReportWright's `TestFrameworkAdapter` contract:
+ * execution-result normalization and static discovery of JavaScript/TypeScript test files.
  */
 export const playwrightAdapter: TestFrameworkAdapter = Object.freeze({
   id: 'playwright',
@@ -48,8 +51,18 @@ export const playwrightAdapter: TestFrameworkAdapter = Object.freeze({
   languages: Object.freeze(['typescript', 'javascript'] as const),
   version: REPORTWRIGHT_VERSION,
   capabilities: Object.freeze({
-    supportsDiscovery: false,
+    supportsDiscovery: true,
     supportsExecution: true,
+  }),
+  discovery: Object.freeze({
+    discover(input: DiscoveryAdapterInput): Promise<DiscoveryAdapterResult> {
+      return discoverTests({
+        ...input.config,
+        discovery: { ...input.config.discovery, rootDir: input.rootDir },
+        baseDir: input.rootDir,
+        discoveryAdapters: [playwrightDiscoveryAdapter],
+      });
+    },
   }),
   execution: Object.freeze({
     normalizeExecution(input: ExecutionAdapterInput): ExecutionAdapterResult {

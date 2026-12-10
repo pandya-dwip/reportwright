@@ -1,4 +1,5 @@
 import {
+  chip,
   emptyState,
   flakyBadge,
   pageHeader,
@@ -19,6 +20,9 @@ interface Filters {
   project: string;
   browser: string;
   tag: string;
+  discovery: string;
+  language: string;
+  framework: string;
   sort: string;
   page: number;
 }
@@ -34,6 +38,9 @@ function readFilters(route: Route, defaultStatus: string): Filters {
     project: query.get('project') ?? '',
     browser: query.get('browser') ?? '',
     tag: query.get('tag') ?? '',
+    discovery: query.get('discovery') ?? '',
+    language: query.get('language') ?? '',
+    framework: query.get('framework') ?? '',
     sort: query.get('sort') ?? 'file',
     page: Number.isFinite(page) && page > 0 ? page : 1,
   };
@@ -54,6 +61,21 @@ function matchesStatus(entry: TestCaseEntry, status: string): boolean {
   }
 }
 
+function matchesDiscovery(entry: TestCaseEntry, value: string): boolean {
+  switch (value) {
+    case 'discovered':
+      return entry.discovered;
+    case 'executed':
+      return entry.results.length > 0;
+    case 'unexecuted':
+      return entry.results.length === 0;
+    case 'notDiscovered':
+      return !entry.discovered && entry.results.length > 0;
+    default:
+      return true;
+  }
+}
+
 function applyFilters(entries: readonly TestCaseEntry[], filters: Filters): TestCaseEntry[] {
   const needle = filters.q.trim().toLowerCase();
   const filtered = entries.filter(
@@ -62,7 +84,10 @@ function applyFilters(entries: readonly TestCaseEntry[], filters: Filters): Test
       matchesStatus(entry, filters.status) &&
       (filters.project === '' || entry.projects.has(filters.project)) &&
       (filters.browser === '' || entry.browsers.has(filters.browser)) &&
-      (filters.tag === '' || entry.testCase.tags.includes(filters.tag)),
+      (filters.tag === '' || entry.testCase.tags.includes(filters.tag)) &&
+      matchesDiscovery(entry, filters.discovery) &&
+      (filters.language === '' || entry.testCase.language === filters.language) &&
+      (filters.framework === '' || entry.testCase.framework === filters.framework),
   );
   const byFile = (a: TestCaseEntry, b: TestCaseEntry): number =>
     (a.testCase.relativeFilePath ?? '').localeCompare(b.testCase.relativeFilePath ?? '') ||
@@ -79,7 +104,18 @@ function applyFilters(entries: readonly TestCaseEntry[], filters: Filters): Test
   return filtered.sort(comparators[filters.sort] ?? byFile);
 }
 
-function row(entry: TestCaseEntry): HTMLElement {
+function modifierChips(entry: TestCaseEntry): HTMLElement | null {
+  const modifiers = entry.testCase.discovery?.metadata?.modifiers;
+  return Array.isArray(modifiers) && modifiers.length > 0
+    ? h(
+        'div',
+        { class: 'rw-tags' },
+        modifiers.map((modifier) => chip(String(modifier), 'muted')),
+      )
+    : null;
+}
+
+function row(entry: TestCaseEntry, discoveryRan: boolean): HTMLElement {
   const { testCase } = entry;
   const location = testCase.relativeFilePath ?? testCase.filePath ?? '';
   const line = testCase.sourceLocation?.line;
@@ -110,7 +146,17 @@ function row(entry: TestCaseEntry): HTMLElement {
       'td',
       null,
       entry.results.length === 0
-        ? statusBadge('notExecuted')
+        ? h(
+            'div',
+            { class: 'rw-stack-tight' },
+            h(
+              'div',
+              { class: 'rw-inline' },
+              statusBadge('notExecuted'),
+              entry.discovered ? chip('Discovered', 'muted') : null,
+            ),
+            modifierChips(entry),
+          )
         : h(
             'div',
             { class: 'rw-result-pills' },
@@ -130,6 +176,17 @@ function row(entry: TestCaseEntry): HTMLElement {
               ),
             ),
             entry.flaky ? flakyBadge() : null,
+            discoveryRan && !entry.discovered
+              ? h(
+                  'span',
+                  {
+                    class: 'rw-chip rw-chip-muted',
+                    title:
+                      'Executed, but not found by static discovery (for example, a title built at runtime).',
+                  },
+                  'Not discovered',
+                )
+              : null,
           ),
     ),
     h('td', { class: 'rw-num' }, entry.results.length > 0 ? formatDuration(entry.durationMs) : '—'),
@@ -138,6 +195,7 @@ function row(entry: TestCaseEntry): HTMLElement {
 
 export function renderTests(index: ReportIndex, route: Route): HTMLElement {
   const defaultStatus = index.doc.settings.includePassedTests ? '' : 'notPassed';
+  const discoveryRan = index.doc.dataset.discovery !== undefined;
   const filters = readFilters(route, defaultStatus);
   const listHost = h('div');
   const countLabel = h('span');
@@ -157,6 +215,9 @@ export function renderTests(index: ReportIndex, route: Route): HTMLElement {
       project: filters.project,
       browser: filters.browser,
       tag: filters.tag,
+      discovery: filters.discovery,
+      language: filters.language,
+      framework: filters.framework,
       sort: filters.sort === 'file' ? undefined : filters.sort,
       page: filters.page > 1 ? filters.page : undefined,
     });
@@ -203,7 +264,11 @@ export function renderTests(index: ReportIndex, route: Route): HTMLElement {
               h('th', { class: 'rw-num' }, 'Duration'),
             ),
           ),
-          h('tbody', null, visible.map(row)),
+          h(
+            'tbody',
+            null,
+            visible.map((entry) => row(entry, discoveryRan)),
+          ),
         ),
       ),
       pagination(matches.length, filters.page, PAGE_SIZE, (page) => {
@@ -277,6 +342,46 @@ export function renderTests(index: ReportIndex, route: Route): HTMLElement {
           [['', 'All tags'], ...index.tags.map((name): [string, string] => [name, name])],
           (value) => {
             filters.tag = value;
+            update(true);
+          },
+        )
+      : null,
+    select(
+      'Filter by discovery',
+      filters.discovery,
+      [
+        ['', 'All tests'],
+        ...(discoveryRan ? [['discovered', 'Discovered in source'] as const] : []),
+        ['executed', 'Executed'],
+        ['unexecuted', 'Not executed'],
+        ...(discoveryRan ? [['notDiscovered', 'Executed, not discovered'] as const] : []),
+      ],
+      (value) => {
+        filters.discovery = value;
+        update(true);
+      },
+    ),
+    index.languages.length > 1
+      ? select(
+          'Filter by language',
+          filters.language,
+          [['', 'All languages'], ...index.languages.map((name): [string, string] => [name, name])],
+          (value) => {
+            filters.language = value;
+            update(true);
+          },
+        )
+      : null,
+    index.frameworks.length > 1
+      ? select(
+          'Filter by framework',
+          filters.framework,
+          [
+            ['', 'All frameworks'],
+            ...index.frameworks.map((name): [string, string] => [name, name]),
+          ],
+          (value) => {
+            filters.framework = value;
             update(true);
           },
         )

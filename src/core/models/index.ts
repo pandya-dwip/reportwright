@@ -17,6 +17,13 @@ export type {
   TestStatus,
 } from './common.js';
 export type {
+  DiscoveryAdapterInfo,
+  DiscoveryDiagnostic,
+  DiscoveryDiagnosticSeverity,
+  DiscoveryRun,
+  DiscoveryScanSummary,
+} from './discovery.js';
+export type {
   CollectionDiagnostic,
   GlobalExecutionError,
   ReportDataset,

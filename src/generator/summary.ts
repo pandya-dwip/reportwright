@@ -1,7 +1,14 @@
-﻿import type { TestStatus } from '../core/models/common.js';
+import type { TestStatus } from '../core/models/common.js';
 import type { ReportDataset } from '../core/models/report-dataset.js';
+import type { TestCase } from '../core/models/test-case.js';
 import type { TestResult } from '../core/models/test-result.js';
-import type { FailureGroup, ReportAssetInfo, ReportSummary, ResultGroupSummary } from './types.js';
+import type {
+  DiscoveryCoverage,
+  FailureGroup,
+  ReportAssetInfo,
+  ReportSummary,
+  ResultGroupSummary,
+} from './types.js';
 
 const STATUSES: readonly TestStatus[] = [
   'passed',
@@ -65,6 +72,37 @@ function groupBy(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** `true` for test cases found by static discovery, whether or not they were executed. */
+export function isDiscoveredTestCase(testCase: TestCase): boolean {
+  const source = testCase.discovery?.discoverySource;
+  return source === 'static' || source === 'hybrid';
+}
+
+function discoveryCoverage(
+  dataset: ReportDataset,
+  executedTestCaseIds: ReadonlySet<string>,
+): DiscoveryCoverage {
+  let discovered = 0;
+  let executed = 0;
+  let executedNotDiscovered = 0;
+  for (const testCase of dataset.testCases) {
+    const ran = executedTestCaseIds.has(testCase.id);
+    if (isDiscoveredTestCase(testCase)) {
+      discovered += 1;
+      executed += ran ? 1 : 0;
+    } else if (ran) {
+      executedNotDiscovered += 1;
+    }
+  }
+  return {
+    discovered,
+    executed,
+    unexecuted: discovered - executed,
+    coverage: discovered > 0 ? executed / discovered : null,
+    executedNotDiscovered,
+  };
+}
+
 /** Computes the report's aggregate metrics from a validated dataset. */
 export function computeReportSummary(
   dataset: ReportDataset,
@@ -122,6 +160,8 @@ export function computeReportSummary(
       ).length,
     },
     globalErrors,
+    discovery:
+      dataset.discovery !== undefined ? discoveryCoverage(dataset, executedTestCaseIds) : null,
     byProject: groupBy(dataset.results, (result) => result.projectName ?? '(no project)'),
     byBrowser: groupBy(dataset.results, (result) => result.browser?.name),
   };

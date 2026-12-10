@@ -142,6 +142,34 @@ function noteworthy(index: ReportIndex): HTMLElement {
   );
 }
 
+function discoveryCard(coverage: ReportIndex['doc']['summary']['discovery']): HTMLElement {
+  if (coverage === null) {
+    return statCard('Discovery coverage', '—', 'Static discovery did not run for this report');
+  }
+  return statCard(
+    'Discovery coverage',
+    formatPercent(coverage.coverage),
+    coverage.discovered === 0
+      ? 'No tests found in source'
+      : [
+          `${coverage.executed.toLocaleString()} of ${plural(coverage.discovered, 'discovered test')} executed`,
+          coverage.unexecuted > 0
+            ? [
+                ' · ',
+                h(
+                  'a',
+                  {
+                    class: 'rw-link',
+                    href: hrefFor(['tests'], { discovery: 'unexecuted', status: 'all' }),
+                  },
+                  `${coverage.unexecuted.toLocaleString()} not executed`,
+                ),
+              ]
+            : null,
+        ],
+  );
+}
+
 export function renderOverview(index: ReportIndex): HTMLElement {
   const { summary, dataset } = index.doc;
   const execution = dataset.executions[0];
@@ -184,6 +212,7 @@ export function renderOverview(index: ReportIndex): HTMLElement {
         ? `${plural(results.flaky, 'flaky result')} passed after retry`
         : 'No flaky results',
     ),
+    discoveryCard(summary.discovery),
     statCard(
       'Attachments',
       summary.attachments.total.toLocaleString(),

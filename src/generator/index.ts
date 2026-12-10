@@ -7,12 +7,18 @@ export {
   type JsonConversion,
   type JsonValue,
 } from './serialize.js';
-export { computeFailureGroups, computeReportSummary, isFlakyResult } from './summary.js';
+export {
+  computeFailureGroups,
+  computeReportSummary,
+  isDiscoveredTestCase,
+  isFlakyResult,
+} from './summary.js';
 export {
   REPORT_DOCUMENT_FORMAT,
   ReportGenerationError,
   ReportValidationError,
   type AttachmentAssetStatus,
+  type DiscoveryCoverage,
   type FailureGroup,
   type GenerateReportOptions,
   type GenerateReportResult,

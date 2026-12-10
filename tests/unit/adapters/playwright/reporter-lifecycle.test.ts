@@ -7,18 +7,31 @@ import type {
   TestResult as PwTestResult,
   TestStep as PwTestStep,
 } from '@playwright/test/reporter';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import packageJson from '../../../../package.json' with { type: 'json' };
 import { REPORTWRIGHT_VERSION } from '../../../../src/core/version.js';
+import type * as DiscoverModule from '../../../../src/discovery/discover.js';
+import { discoverTests } from '../../../../src/discovery/discover.js';
 import {
   ConfigValidationError,
   createAdapterRegistry,
   createPlaywrightReporter as createReporter,
   playwrightAdapter,
   registerPlaywrightAdapter,
+  parseReportDocument,
   type PlaywrightExecutionDataset,
+  type ReportDocument,
 } from '../../../../src/index.js';
+import { createTempProject, removeTempProject } from '../../../helpers/temp-project.js';
+
+// Real discovery by default; individual tests count calls or force a failure.
+vi.mock('../../../../src/discovery/discover.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof DiscoverModule>();
+  return { ...actual, discoverTests: vi.fn(actual.discoverTests) };
+});
 
 /** These lifecycle tests use mock data; report generation is covered by the generator tests. */
 const createPlaywrightReporter: typeof createReporter = (options) =>
@@ -529,9 +542,10 @@ describe('ReportWrightPlaywrightReporter lifecycle & adapter integration', () =>
     const registered = registry.getOrThrow('playwright');
     expect(registered).toBe(playwrightAdapter);
     expect(registered.capabilities).toEqual({
-      supportsDiscovery: false,
+      supportsDiscovery: true,
       supportsExecution: true,
     });
+    expect(registry.listByCapability('discovery')).toEqual([playwrightAdapter]);
 
     const project = createMockProject('chromium', { browserName: 'chromium' });
     const config = createMockConfig([project]);
@@ -769,5 +783,93 @@ describe('ReportWrightPlaywrightReporter data integrity', () => {
     reporter.onBegin(createMockConfig([]), createSuiteNode('root', '', undefined, undefined));
     await reporter.onEnd({ status: 'passed', startTime: new Date(), duration: 0 });
     expect(reporter.getDataset()?.metadata.packageVersion).toBe(packageJson.version);
+  });
+});
+
+describe('ReportWrightPlaywrightReporter static discovery', () => {
+  const finished: FullResult = {
+    status: 'passed',
+    startTime: new Date('2026-12-10T10:00:00.000Z'),
+    duration: 5,
+  };
+
+  function readReport(reporter: ReturnType<typeof createReporter>): ReportDocument {
+    return parseReportDocument(
+      fs.readFileSync(reporter.getReportResult()?.dataJsonPath ?? '', 'utf8'),
+    );
+  }
+
+  async function runReporter(
+    rootDir: string,
+    discovery: { enabled: boolean },
+  ): Promise<ReturnType<typeof createReporter>> {
+    const reporter = createReporter({ outputDir: path.join(rootDir, 'out'), discovery });
+    const project = createMockProject('chromium', { browserName: 'chromium' });
+    const root = createSuiteNode('root', '', undefined, undefined);
+    reporter.onBegin(
+      {
+        ...createMockConfig([project], rootDir),
+        configFile: path.join(rootDir, 'playwright.config.ts'),
+      },
+      root,
+    );
+    await reporter.onEnd(finished);
+    await reporter.onExit();
+    return reporter;
+  }
+
+  it('scans once when enabled and merges the result into the report', async () => {
+    const dir = createTempProject({
+      'login.spec.ts':
+        "import { test } from '@playwright/test';\ntest('signs in', async () => {});\n",
+    });
+    vi.mocked(discoverTests).mockClear();
+    try {
+      const reporter = await runReporter(dir, { enabled: true });
+      expect(discoverTests).toHaveBeenCalledTimes(1);
+      expect(reporter.getDiscoveryResult()?.testCases.map((test) => test.title)).toEqual([
+        'signs in',
+      ]);
+      const doc = readReport(reporter);
+      expect(doc.dataset.testCases[0]?.discovery?.discoverySource).toBe('static');
+      expect(doc.summary.discovery).toMatchObject({ discovered: 1, executed: 0, unexecuted: 1 });
+    } finally {
+      removeTempProject(dir);
+    }
+  });
+
+  it('does not scan when discovery is disabled', async () => {
+    const dir = createTempProject({ 'login.spec.ts': "test('signs in', () => {});\n" });
+    vi.mocked(discoverTests).mockClear();
+    try {
+      const reporter = await runReporter(dir, { enabled: false });
+      expect(discoverTests).not.toHaveBeenCalled();
+      expect(reporter.getDiscoveryResult()).toBeUndefined();
+      expect(reporter.getReportResult()).toBeDefined();
+      const doc = readReport(reporter);
+      expect(doc.dataset.discovery).toBeUndefined();
+      expect(doc.summary.discovery).toBeNull();
+    } finally {
+      removeTempProject(dir);
+    }
+  });
+
+  it('keeps the execution report and warns when discovery fails', async () => {
+    const dir = createTempProject({});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.mocked(discoverTests).mockRejectedValueOnce(new Error('parser exploded'));
+    try {
+      const reporter = await runReporter(dir, { enabled: true });
+      expect(reporter.getReportError()).toBeUndefined();
+      expect(reporter.getDiscoveryResult()).toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('parser exploded'));
+      const doc = readReport(reporter);
+      expect(doc.dataset.discovery).toBeUndefined();
+      expect(doc.dataset.diagnostics?.map((item) => item.code)).toContain('DISCOVERY_FAILED');
+      expect(reporter.getDataset()?.execution.id).toBeDefined();
+    } finally {
+      warn.mockRestore();
+      removeTempProject(dir);
+    }
   });
 });

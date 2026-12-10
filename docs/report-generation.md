@@ -46,7 +46,7 @@ The report document is plain JSON:
 ```jsonc
 {
   "format": "reportwright-report",
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "generator": {
     "name": "reportwright",
     "version": "0.1.0",
@@ -81,7 +81,7 @@ When the JSON is embedded in `index.html`, it sits inside `<script type="applica
 
 ## 4. Schema versioning
 
-The schema follows `MAJOR.MINOR.PATCH`, and the current version is `CURRENT_REPORT_SCHEMA_VERSION` (`1.0.0`). `isCompatibleSchemaVersion` accepts any version with the same MAJOR number:
+The schema follows `MAJOR.MINOR.PATCH`, and the current version is `CURRENT_REPORT_SCHEMA_VERSION` (`1.1.0`). Version 1.1.0 added the optional `dataset.discovery` (the static discovery run: root, scope, adapters, counts and diagnostics) and `summary.discovery` (discovery coverage, or `null`); 1.0.0 documents remain readable. `isCompatibleSchemaVersion` accepts any version with the same MAJOR number:
 
 - MINOR and PATCH changes must stay backward compatible (additive, optional fields).
 - A MAJOR change is breaking, and validation rejects it with `UNSUPPORTED_SCHEMA_VERSION`.
@@ -193,4 +193,4 @@ console.log(result.summary.overallStatus, result.warnings.length);
 - **Heuristic failure groups:** groups match errors with the same name and first message line. Matching errors are a shared symptom, not a proven shared root cause, and the report says so.
 - **Large reports:** all data is embedded in `index.html`. Tables paginate, and steps and attachment previews render on demand. Runs with tens of thousands of results produce a large HTML file; a 6,000-result report is about 7 MB.
 - **Saved theme:** browsers that block `localStorage` on `file://` don't remember the theme choice.
-- **Discovery:** test discovery (listing tests that never ran) is not part of report generation yet.
+- **Discovery:** `generateReport` does not scan source files itself. The Playwright reporter merges static discovery into the dataset first; when calling the API directly, use `discoverTests` and `mergeDiscoveryResult` (see [Test Discovery](test-discovery.md)). A `dataset.discovery` that is not an object with `summary`, `diagnostics` and `adapters` is rejected with `INVALID_DISCOVERY`.

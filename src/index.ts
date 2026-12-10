@@ -13,6 +13,7 @@ export type {
   PlaywrightReporterOptions,
 } from './adapters/playwright/index.js';
 export * from './generator/index.js';
+export * from './discovery/index.js';
 export {
   AdapterNotFoundError,
   AdapterRegistry,
@@ -59,7 +60,12 @@ export type {
   AttachmentType,
   BrowserInfo,
   CollectionDiagnostic,
+  DiscoveryAdapterInfo,
+  DiscoveryDiagnostic,
+  DiscoveryDiagnosticSeverity,
   DiscoveryMetadata,
+  DiscoveryRun,
+  DiscoveryScanSummary,
   EnvironmentInfo,
   ErrorInfo,
   ExecutionMetadata,

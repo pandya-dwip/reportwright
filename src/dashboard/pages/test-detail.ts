@@ -2,8 +2,19 @@ import { resultPanel } from '../components/result-view.js';
 import { card, chip, emptyState, keyValues, pageHeader } from '../components/ui.js';
 import type { ReportIndex } from '../scripts/data.js';
 import { h } from '../scripts/dom.js';
-import { formatLocation, STATUS_LABEL } from '../scripts/format.js';
+import { formatDateTime, formatLocation, STATUS_LABEL } from '../scripts/format.js';
 import { hrefFor, type Route } from '../scripts/router.js';
+
+function discoveryLabel(source: string | undefined, discoveryRan: boolean): string | undefined {
+  switch (source) {
+    case 'static':
+      return 'Found in source by static discovery; not executed in this report';
+    case 'hybrid':
+      return 'Found in source by static discovery and executed';
+    default:
+      return discoveryRan ? 'Executed, but not found by static discovery' : undefined;
+  }
+}
 
 /** Detail view of one logical test case with each project's result shown separately. */
 export function renderTestDetail(index: ReportIndex, route: Route): HTMLElement {
@@ -23,6 +34,10 @@ export function renderTestDetail(index: ReportIndex, route: Route): HTMLElement 
   }
   const { testCase, results } = entry;
   const file = testCase.relativeFilePath ?? testCase.filePath;
+  const discoveryRan = index.doc.dataset.discovery !== undefined;
+  const discovery = testCase.discovery;
+  const rawModifiers = discovery?.metadata?.modifiers;
+  const modifiers = Array.isArray(rawModifiers) ? rawModifiers.map(String) : [];
   const requestedResultId = route.query.get('result');
   const attemptParam = Number.parseInt(route.query.get('attempt') ?? '', 10);
   const initialAttempt = Number.isFinite(attemptParam) ? attemptParam : undefined;
@@ -112,6 +127,23 @@ export function renderTestDetail(index: ReportIndex, route: Route): HTMLElement 
                 )
               : undefined,
           ],
+          ['Discovery', discoveryLabel(discovery?.discoverySource, discoveryRan)],
+          [
+            'Declared with',
+            modifiers.length > 0
+              ? h(
+                  'div',
+                  { class: 'rw-tags' },
+                  modifiers.map((modifier) => chip(modifier, 'muted')),
+                )
+              : undefined,
+          ],
+          [
+            'Discovered',
+            entry.discovered && discovery?.discoveredAt !== undefined
+              ? formatDateTime(discovery.discoveredAt)
+              : undefined,
+          ],
           ['Test ID', h('code', null, testCase.id)],
           [
             'Framework test ID',
@@ -127,7 +159,9 @@ export function renderTestDetail(index: ReportIndex, route: Route): HTMLElement 
       results.length === 0
         ? emptyState(
             'Not executed',
-            'This test case was part of the run but produced no result (for example, the run stopped before it started).',
+            entry.discovered
+              ? 'This test exists in the source code, but this report has no execution result for it. It may have been left out by test selection (grep, projects, testMatch or testIgnore, .only elsewhere), or the run stopped before reaching it. It is not counted as passed, failed, or skipped.'
+              : 'This test case was part of the run but produced no result (for example, the run stopped before it started).',
           )
         : h('div', null, tabList, resultHost),
     ),

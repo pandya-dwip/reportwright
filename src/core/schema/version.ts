@@ -9,7 +9,7 @@ import type { ReportMetadata } from '../models/report-metadata.js';
  * - `MINOR`: Backwards-compatible additive fields or optional model capabilities.
  * - `PATCH`: Non-structural fixes or documentation clarifications with identical data shapes.
  */
-export const CURRENT_REPORT_SCHEMA_VERSION = '1.0.0' as const;
+export const CURRENT_REPORT_SCHEMA_VERSION = '1.1.0' as const;
 
 /**
  * Type alias representing a semantic report schema version string.

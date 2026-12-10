@@ -537,6 +537,12 @@ a {
   gap: 12px;
 }
 
+.rw-stack-tight {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
 .rw-inline {
   display: flex;
   align-items: center;

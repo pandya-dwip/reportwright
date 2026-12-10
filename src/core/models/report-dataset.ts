@@ -1,4 +1,5 @@
 import type { ErrorInfo, IsoTimestamp } from './common.js';
+import type { DiscoveryRun } from './discovery.js';
 import type { ReportMetadata } from './report-metadata.js';
 import type { TestCase } from './test-case.js';
 import type { TestExecution } from './test-execution.js';
@@ -54,4 +55,9 @@ export interface ReportDataset {
   readonly globalErrors?: readonly GlobalExecutionError[];
   /** Non-fatal diagnostics recorded during collection. */
   readonly diagnostics?: readonly CollectionDiagnostic[];
+  /**
+   * Static discovery run merged into this dataset (schema 1.1.0+). Omitted when discovery did not run,
+   * so readers can tell "not discovered" apart from "nothing found".
+   */
+  readonly discovery?: DiscoveryRun;
 }

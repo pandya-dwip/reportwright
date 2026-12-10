@@ -8,7 +8,7 @@ import {
 
 describe('Report schema versioning', () => {
   it('exposes the authoritative SemVer schema version constant', () => {
-    expect(CURRENT_REPORT_SCHEMA_VERSION).toBe('1.0.0');
+    expect(CURRENT_REPORT_SCHEMA_VERSION).toBe('1.1.0');
     expect(CURRENT_REPORT_SCHEMA_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
   });
 

@@ -122,9 +122,25 @@ export interface ReportSummary {
     readonly available: number;
   };
   readonly globalErrors: number;
+  /** Static discovery coverage, or `null` when the report contains no discovery run. */
+  readonly discovery: DiscoveryCoverage | null;
   readonly byProject: readonly ResultGroupSummary[];
   /** Empty when no result carries browser metadata. */
   readonly byBrowser: readonly ResultGroupSummary[];
+}
+
+/** How many of the tests found in source were executed in this report. */
+export interface DiscoveryCoverage {
+  /** Test cases found by static discovery (`discoverySource` `static` or `hybrid`). */
+  readonly discovered: number;
+  /** Discovered test cases with at least one result. */
+  readonly executed: number;
+  /** Discovered test cases without any result. Never counted as passed, failed, or skipped. */
+  readonly unexecuted: number;
+  /** `executed / discovered`, or `null` when nothing was discovered. */
+  readonly coverage: number | null;
+  /** Executed test cases static discovery did not find (for example, dynamic titles). */
+  readonly executedNotDiscovered: number;
 }
 
 /**

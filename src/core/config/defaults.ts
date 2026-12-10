@@ -7,13 +7,22 @@ import type {
 
 /**
  * Default directories and file patterns excluded from test discovery and reporting.
+ * Patterns are matched against paths relative to the discovery root, so a root that is itself
+ * inside, say, `build/` is still scanned. ReportWright's own `outputDir` is always skipped.
  */
 export const DEFAULT_EXCLUDES: readonly string[] = Object.freeze([
   '**/node_modules/**',
   '**/.git/**',
   '**/dist/**',
+  '**/build/**',
+  '**/coverage/**',
+  '**/.next/**',
+  '**/.nuxt/**',
+  '**/.output/**',
+  '**/vendor/**',
   '**/test-results/**',
   '**/playwright-report/**',
+  '**/blob-report/**',
 ]);
 
 /**

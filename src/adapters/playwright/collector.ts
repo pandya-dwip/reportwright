@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import type {
   FullConfig,
   FullResult,
@@ -102,6 +103,11 @@ export class PlaywrightCollector {
     return this.executionId;
   }
 
+  /** Directory test file paths (and therefore test IDs) are relative to, once `onBegin` ran. */
+  getRootDir(): string | undefined {
+    return this.rootDir;
+  }
+
   /**
    * In-memory attachment bodies keyed by `Attachment.id` (attachments without a file path).
    * Used by report generation; not part of the immutable dataset.
@@ -120,7 +126,13 @@ export class PlaywrightCollector {
     }
 
     this.pwConfig = pwConfig;
-    this.rootDir = this.config.discovery.rootDir ?? pwConfig.rootDir;
+    // Test identity paths are relative to this directory; static discovery uses the same one.
+    // A relative `discovery.rootDir` is resolved against the Playwright config directory.
+    const configured = this.config.discovery.rootDir;
+    const configDir =
+      pwConfig.configFile !== undefined ? path.dirname(pwConfig.configFile) : process.cwd();
+    this.rootDir =
+      configured !== undefined ? path.resolve(configDir, configured) : pwConfig.rootDir;
     this.startedAt = normalizeTimestamp(new Date());
 
     this.registerSuiteTree(rootSuite, undefined);

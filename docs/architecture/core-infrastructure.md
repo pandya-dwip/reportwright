@@ -8,21 +8,23 @@ The configuration system centers on `ReportWrightUserConfig` (partial user input
 
 ### Sections
 
-| Section       | Purpose                               | Key Options                                                                                                                                 |
-| :------------ | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| General       | Top-level report identity and theming | `title`, `projectName`, `outputDir`, `theme` (`'light' \| 'dark' \| 'system'`)                                                              |
-| `report`      | Report generation behavior            | `cleanOutputDir`, `includePassedTests`                                                                                                      |
-| `attachments` | Evidence collection & output paths    | `enabled`, `mode` (`'copy' \| 'inline' \| 'link'`), `outputDir`, `includeScreenshots`, `includeVideos`, `includeTraces`, `maxFileSizeBytes` |
-| `discovery`   | Static test inventory settings        | `enabled`, `scope` (`'workspace' \| 'paths'`), `testMatch`, `exclude`, `rootDir`, `languages`, `frameworks`                                 |
-| Frameworks    | Adapter selection & extensibility     | `adapter`, `adapters`, `adapterOptions`                                                                                                     |
-| `exclude`     | Global path exclusion globs           | `exclude`                                                                                                                                   |
+| Section       | Purpose                               | Key Options                                                                                                                                                                      |
+| :------------ | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General       | Top-level report identity and theming | `title`, `projectName`, `outputDir`, `theme` (`'light' \| 'dark' \| 'system'`)                                                                                                   |
+| `report`      | Report generation behavior            | `cleanOutputDir`, `includePassedTests`                                                                                                                                           |
+| `attachments` | Evidence collection & output paths    | `enabled`, `mode` (`'copy' \| 'inline' \| 'link'`), `outputDir`, `includeScreenshots`, `includeVideos`, `includeTraces`, `maxFileSizeBytes`                                      |
+| `discovery`   | Static test inventory settings        | `enabled`, `scope` (`'workspace' \| 'paths'`), `testMatch`, `exclude`, `rootDir`, `languages`, `frameworks` (see [Test Discovery](../test-discovery.md#7-configuration-options)) |
+| Frameworks    | Adapter selection & extensibility     | `adapter`, `adapters`, `adapterOptions`                                                                                                                                          |
+| `exclude`     | Global path exclusion globs           | `exclude`                                                                                                                                                                        |
 
 ### Resolution, Merging & Validation Rules
 
 1. **Pure & immutable:** `resolveConfig(userConfig?)` never performs filesystem I/O and never mutates caller-supplied objects or arrays. Returned objects and arrays are frozen (`Object.freeze`).
 2. **Nested object merging:** `report`, `attachments`, and `discovery` merge field-by-field onto their corresponding default objects.
 3. **Explicit array replacement:** When a user provides an array (`exclude`, `adapters`, `discovery.testMatch`, `discovery.exclude`, `discovery.languages`, `discovery.frameworks`), it **replaces** the default array instead of concatenating. Omitting an array property inherits the default.
-4. **Strict validation:** `validateConfig` rejects invalid types, empty strings, invalid enum values, negative/non-finite sizes, and empty `discovery.testMatch` when discovery is enabled, throwing `ConfigValidationError` with dot-delimited field paths (for example, `"attachments.mode"` or `"exclude[1]"`).
+4. **Default excludes:** `DEFAULT_EXCLUDES` skips `node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`, `vendor`, `test-results`, `playwright-report` and `blob-report` (each as `**/<name>/**`). Patterns are matched against paths relative to the discovery root, so an explicitly configured root is scanned even if its own path contains one of these names. `discovery.exclude` is added to the global `exclude` list for discovery only.
+5. **Discovery scope:** `'workspace'` (default) inspects every file under the discovery root that an adapter supports; `'paths'` inspects only files matching `discovery.testMatch`. `discovery.languages` and `discovery.frameworks` restrict which discovery adapters run.
+6. **Strict validation:** `validateConfig` rejects invalid types, empty strings, invalid enum values, negative/non-finite sizes, and empty `discovery.testMatch` when discovery is enabled, throwing `ConfigValidationError` with dot-delimited field paths (for example, `"attachments.mode"` or `"exclude[1]"`).
 
 ## 2. Stable Test Case Identity ([src/core/identity/](../../src/core/identity/index.ts))
 
@@ -61,6 +63,8 @@ ReportWright enforces strict ownership between aggregate outcomes and attempt-le
 
 Separating discovery from execution allows an adapter to support static test inventory only, execution-result ingestion only, or both—without coupling core contracts to any specific framework API.
 
+`playwrightAdapter` supports both. Its discovery capability is backed by the static discovery engine in [src/discovery/](../../src/discovery/index.ts): a language-neutral scanner and engine (file walking, exclusions, identity, diagnostics) plus `StaticDiscoveryAdapter` implementations that parse one file each and return plain test and suite definitions. The engine assigns IDs with the same `createStableTestCaseId` used for execution. The only discovery adapter today is `playwrightDiscoveryAdapter` (Playwright Test, JavaScript/TypeScript). See [Test Discovery](../test-discovery.md).
+
 ## 5. Adapter Registry ([src/adapters/registry/](../../src/adapters/registry/index.ts))
 
 `AdapterRegistry` (instantiated via `createAdapterRegistry()`) manages adapter registration explicitly:
@@ -80,7 +84,7 @@ Pure utility functions assist adapters in translating native framework outputs i
 
 ## 7. Schema Versioning ([src/core/schema/](../../src/core/schema/index.ts))
 
-`CURRENT_REPORT_SCHEMA_VERSION` (`'1.0.0'`) is the single authoritative SemVer constant for serialized ReportWright report schemas:
+`CURRENT_REPORT_SCHEMA_VERSION` (`'1.1.0'`; 1.1.0 added the optional discovery run to `ReportDataset`) is the single authoritative SemVer constant for serialized ReportWright report schemas:
 
 - **`MAJOR`:** Breaking structural or semantic changes to normalized report models.
 - **`MINOR`:** Backwards-compatible additive fields or optional model capabilities.

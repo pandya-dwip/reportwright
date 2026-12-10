@@ -285,6 +285,22 @@ export function validateReportDataset(dataset: unknown): ReportValidationResult 
     }
   }
 
+  if (dataset.discovery !== undefined) {
+    const discovery = dataset.discovery;
+    if (
+      !isRecord(discovery) ||
+      !isRecord(discovery.summary) ||
+      !Array.isArray(discovery.diagnostics) ||
+      !Array.isArray(discovery.adapters)
+    ) {
+      issues.error(
+        'INVALID_DISCOVERY',
+        'Expected a discovery run with summary, adapters, and diagnostics.',
+        'discovery',
+      );
+    }
+  }
+
   const executions = indexById(asArray(dataset.executions), 'executions', issues);
   const testCases = indexById(asArray(dataset.testCases), 'testCases', issues);
   const suites = indexById(asArray(dataset.suites), 'suites', issues);

@@ -13,7 +13,11 @@ import type {
 
 import { resolveConfig } from '../../core/config/resolve.js';
 import type { ReportWrightConfig, ReportWrightUserConfig } from '../../core/config/types.js';
+import type { ReportDataset } from '../../core/models/report-dataset.js';
 import { REPORTWRIGHT_VERSION } from '../../core/version.js';
+import { discoverTests } from '../../discovery/discover.js';
+import { mergeDiscoveryResult } from '../../discovery/merge.js';
+import type { DiscoveryResult } from '../../discovery/types.js';
 import { generateReport } from '../../generator/generate.js';
 import type { GenerateReportResult } from '../../generator/types.js';
 import { registerPlaywrightAdapter } from './adapter.js';
@@ -53,6 +57,9 @@ export class ReportWrightPlaywrightReporter implements Reporter {
   private reportResult: GenerateReportResult | undefined;
   private reportError: unknown;
   private configDir = process.cwd();
+  private discovery: Promise<DiscoveryResult | undefined> | undefined;
+  private discoveryResult: DiscoveryResult | undefined;
+  private discoveryError: unknown;
 
   constructor(options: PlaywrightReporterOptions = {}) {
     this.enabled = options.enabled ?? true;
@@ -121,11 +128,40 @@ export class ReportWrightPlaywrightReporter implements Reporter {
     return this.reportError;
   }
 
+  /**
+   * Returns the static discovery result merged into the report, or `undefined` when discovery is
+   * disabled (`discovery.enabled` or `report.enabled` is `false`), has not finished, or failed.
+   */
+  getDiscoveryResult(): DiscoveryResult | undefined {
+    return this.discoveryResult;
+  }
+
   onBegin(config: FullConfig, suite: Suite): void {
     if (config.configFile !== undefined) {
       this.configDir = path.dirname(config.configFile);
     }
     this.collector?.onBegin(config, suite);
+    if (
+      this.collector !== undefined &&
+      this.config.report.enabled &&
+      this.config.discovery.enabled
+    ) {
+      // Scan while the tests run; the result is awaited before the report is generated.
+      this.discovery = discoverTests({
+        ...this.config,
+        discovery: {
+          ...this.config.discovery,
+          rootDir: this.collector.getRootDir() ?? this.configDir,
+        },
+        baseDir: this.configDir,
+      }).then(
+        (result) => (this.discoveryResult = result),
+        (error: unknown) => {
+          this.discoveryError = error;
+          return undefined;
+        },
+      );
+    }
   }
 
   onTestBegin(test: TestCase, result: TestResult): void {
@@ -166,7 +202,7 @@ export class ReportWrightPlaywrightReporter implements Reporter {
     if (!this.reportAttempted && this.config.report.enabled) {
       this.reportAttempted = true;
       try {
-        this.reportResult = await generateReport(this.finalizedDataset, {
+        this.reportResult = await generateReport(await this.withDiscovery(this.finalizedDataset), {
           ...this.config,
           baseDir: this.configDir,
           attachmentBodies: this.collector.getAttachmentBodies(),
@@ -185,6 +221,26 @@ export class ReportWrightPlaywrightReporter implements Reporter {
       this.completionDelivered = true;
       await this.onComplete(this.finalizedDataset);
     }
+  }
+
+  /** Execution data plus static discovery; a discovery failure never drops execution results. */
+  private async withDiscovery(dataset: ReportDataset): Promise<ReportDataset> {
+    if (this.discovery === undefined) {
+      return dataset;
+    }
+    const discovery = await this.discovery;
+    if (discovery !== undefined) {
+      return mergeDiscoveryResult(dataset, discovery);
+    }
+    const message = `Static test discovery failed: ${this.discoveryError instanceof Error ? this.discoveryError.message : String(this.discoveryError)}`;
+    console.warn(`ReportWright: ${message}`);
+    return {
+      ...dataset,
+      diagnostics: [
+        ...(dataset.diagnostics ?? []),
+        { code: 'DISCOVERY_FAILED', message, timestamp: new Date().toISOString() },
+      ],
+    };
   }
 }
 

@@ -42,6 +42,7 @@ export type {
 export {
   ConfigValidationError,
   DEFAULT_CONFIG,
+  DEFAULT_EXCLUDES,
   resolveConfig,
   validateConfig,
 } from './core/config/index.js';

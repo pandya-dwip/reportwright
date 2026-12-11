@@ -110,7 +110,7 @@ describe('Framework adapter registry', () => {
     const registry = createAdapterRegistry();
 
     expect(registry.get('pytest')).toBeUndefined();
-    expect(() => registry.getOrThrow('pytest')).toThrowError(AdapterNotFoundError);
+    expect(() => registry.getOrThrow('pytest')).toThrow(AdapterNotFoundError);
   });
 
   it('rejects duplicate registrations for the same framework ID', () => {
@@ -119,7 +119,7 @@ describe('Framework adapter registry', () => {
 
     expect(() => {
       registry.register(createFullAdapter());
-    }).toThrowError(DuplicateAdapterError);
+    }).toThrow(DuplicateAdapterError);
   });
 
   it('filters adapters by independent discovery and execution capabilities', () => {
@@ -166,12 +166,12 @@ describe('Framework adapter registry', () => {
 
     expect(() => {
       registry.register(missingDiscoveryImpl);
-    }).toThrowError(InvalidAdapterError);
+    }).toThrow(InvalidAdapterError);
     expect(() => {
       registry.register(unexpectedExecutionImpl);
-    }).toThrowError(InvalidAdapterError);
+    }).toThrow(InvalidAdapterError);
     expect(() => {
       registry.register(emptyLanguages);
-    }).toThrowError(InvalidAdapterError);
+    }).toThrow(InvalidAdapterError);
   });
 });

@@ -91,13 +91,13 @@ Represents top-level metadata for a generated static report artifact (`reportId`
 
 ## 5. Multi-Framework Support Strategy
 
-- **Open union literals:** `FrameworkId` (`'playwright' | 'pytest' | 'junit' | 'nunit' | 'xunit' | 'phpunit' | 'rspec' | (string & {})`) and `TestLanguage` provide strict autocomplete for planned adapters without rejecting future or custom adapters.
+- **Open union literals:** `FrameworkId` (`'playwright' | 'pytest' | 'junit' | 'nunit' | 'xunit' | 'phpunit' | 'rspec' | (string & {})`) and `TestLanguage` provide strict autocomplete for known frameworks without rejecting other or custom adapters.
 - **Normalized status + raw preservation:** `TestStatus` covers `passed`, `failed`, `skipped`, `timedOut`, `interrupted`, `expectedFailure`, and `unknown`, while `rawStatus` preserves framework-specific values (such as pytest `xfail` or RSpec `pending`).
 - **Extensible metadata:** `ExtensibleMetadata` (`Readonly<Record<string, unknown>>`) provides a typed extension point across entities without resorting to `any`.
 - **Optional environment & browser fields:** `browser` and `browsers` are optional on `TestExecution` and `TestResult` so non-browser frameworks (API, unit, JVM, Python) map naturally.
 
 ## 6. Design Decisions & Current Limitations
 
-- **No runtime schema validator yet:** M1 defines compile-time TypeScript contracts only; runtime normalization and validation belong to future adapter/normalization milestones.
+- **Runtime validation:** the model types are compile-time contracts. At runtime, `validateReportDataset` checks a dataset (references, statuses, attempts, duplicates) before a report is generated, and `parseReportDocument` validates `data/report.json`; see [Report Generation](../report-generation.md).
 - **1-based `attemptNumber`:** `attemptNumber` starts at `1` (initial execution) while `retryCount` starts at `0` (zero retries), matching human-facing attempt numbering; Playwright's 0-based `retry` index will map to `retry + 1` in the Playwright adapter.
 - **Reference-based linkage:** `TestExecution.resultIds` and `TestResult.testCaseId` / `executionId` store IDs rather than embedding duplicated full objects; report serialization bundling will compose these normalized collections cleanly in a later milestone.

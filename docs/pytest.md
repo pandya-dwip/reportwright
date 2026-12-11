@@ -133,6 +133,8 @@ When such tests run, they still appear in the report from the JUnit XML, marked 
 
 **Not available in JUnit XML** and therefore not shown: per-test start times (every test shows the run start), the operating system (`unknown`), the Python and pytest versions, markers on executed tests (taken from discovery when it ran), and the distinction between a passing `xfail(strict=False)` test and a normal pass.
 
+**Safety and size.** The XML reader never expands DTD entities or loads external resources: a `DOCTYPE` is skipped, and a reference to a DTD-declared or unknown entity is reported as `JUNIT_MALFORMED_XML`, and elements nested more than 256 levels deep are refused. Import time grows linearly with the file; a 4.8 MB report with 50,000 test cases imports in about 0.5 s. The whole file is read into memory, so very large reports need correspondingly more memory.
+
 ## 7. Parametrized test identity
 
 pytest runs one test per parameter set and names it `test_add[1-2]`. The source declares one function, `test_add`, and its parameter IDs (values, `ids=`, `pytest.param(id=...)`, fixture `params`, or `pytest_generate_tests`) can only be known by running Python. ReportWright therefore:

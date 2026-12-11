@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to ReportWright are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/) from v1.0.0.
+
+## [1.0.0] - Unreleased
+
+First stable release. The public API (every export of the package root, listed in [docs/api.md](docs/api.md)) and report schema `1.x` are now covered by Semantic Versioning.
+
+### Added
+
+- **Playwright reporter** (`reporter: [['reportwright', options]]`): collects every project, retry attempt, step, error, attachment and annotation during the run and writes the report at the end.
+- **pytest support:** `importPytestResults` imports pytest's JUnit XML (`xunit1` and `xunit2`), including parametrized tests, skips, xfail/xpass, errors, collection errors, `pytest-rerunfailures` reruns and captured output.
+- **Static test discovery** for Playwright (JavaScript/TypeScript) and pytest (Python): lists tests that exist in the code but did not run, with diagnostics for dynamic declarations, and a discovery coverage figure.
+- **Offline HTML report:** overview, test cases with search and filters, test detail with attempt history, steps and attachments, failures and flaky analysis, executions, attachments, and settings. Works over `file://` with a strict Content Security Policy and no network access.
+- **Framework-independent core:** data model, configuration resolution, stable cross-platform test IDs, status/duration/timestamp normalization, report schema versioning (`1.1.0`, reading `1.x`), and an explicit adapter registry.
+- `DEFAULT_EXCLUDES` is exported, as the documentation already described.
+- API reference (`docs/api.md`), CI workflow (Node 20, 22, 24 on Linux; Node 24 on Windows), and `npm run check:package`, which installs the packed tarball and checks ESM, CommonJS and TypeScript consumers.
+
+### Changed
+
+- The Failures page shows failure groups 50 at a time and results 100 at a time, behind a **Show more** button. A 30,000-result report now opens this page in about 65 ms instead of about 3 s.
+- Package metadata: description, keywords, repository, homepage and bug tracker; `CHANGELOG.md` is included in the package; `prepack` builds from a clean `dist/`.
+- Development dependency `vitest` upgraded from 3.2 to 4.1 (fixes critical and moderate advisories in vitest, `@vitest/mocker` and `tinypool`; no effect on the published package).
+
+### Fixed
+
+- **Security:** an `outputDir` that is a symbolic link or junction to the project, working or home directory (or one of their parents) is now refused. Previously only the literal path was checked, so a link could direct report files into a protected directory.
+- **Security / robustness:** a JUnit XML document nested thousands of levels deep crashed the import with a stack overflow. Nesting deeper than 256 levels is now reported as `JUNIT_MALFORMED_XML`.
+- **Performance:** importing JUnit XML written on a single line (pytest's default) took quadratic time: 40,000 test cases took about 9 s. Import is now linear (about 0.3 s), and file-existence checks are made once per path instead of once per test case.
+- Failure signatures longer than 300 characters ended in a garbled `â€¦` instead of `…`.

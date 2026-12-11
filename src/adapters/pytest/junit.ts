@@ -177,7 +177,16 @@ export function convertPytestJUnit(
   const suiteProperties = suiteElements.flatMap((suite) => properties(suite));
 
   // Identity from classname/name (+ file in xunit1).
-  const isFile = options.isFile ?? (() => false);
+  // Memoized: the same candidate paths repeat for every testcase in a module.
+  const fileChecks = new Map<string, boolean>();
+  const isFile = (candidate: string): boolean => {
+    let known = fileChecks.get(candidate);
+    if (known === undefined) {
+      known = options.isFile?.(candidate) ?? false;
+      fileChecks.set(candidate, known);
+    }
+    return known;
+  };
   const inferredClassnames = new Set<string>();
   const resolveIdentity = (classname: string, file: string | undefined): Identity | undefined => {
     const segments = classname.split('.').filter((segment) => segment !== '');

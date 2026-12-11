@@ -99,6 +99,20 @@ describe('report document serialization', () => {
     expect(parsed.dataset.metadata.schemaVersion).toBe(CURRENT_REPORT_SCHEMA_VERSION);
   });
 
+  it('still reads schema 1.0.0 documents written before discovery data existed', () => {
+    const base = buildDataset();
+    const v1 = {
+      ...base,
+      metadata: { ...base.metadata, schemaVersion: '1.0.0' },
+      testCases: base.testCases.map(({ discovery: _discovery, ...testCase }) => testCase),
+    } as typeof base;
+    const parsed = parseReportDocument(
+      serializeReportDocument({ ...documentFor(v1), schemaVersion: '1.0.0' }),
+    );
+    expect(parsed.schemaVersion).toBe('1.0.0');
+    expect(parsed.dataset.testCases).toHaveLength(base.testCases.length);
+  });
+
   it('rejects malformed JSON, foreign documents, incompatible versions, and invalid datasets', () => {
     expect(() => parseReportDocument('{nope')).toThrow(ReportValidationError);
     expect(() => parseReportDocument('{"format":"other"}')).toThrow(/Not a ReportWright/);

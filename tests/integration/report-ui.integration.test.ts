@@ -307,6 +307,16 @@ describe('generated HTML report in a real browser (file://)', () => {
       const filterMs = Date.now() - filterStarted;
       console.log(`large report UI: load ${String(loadMs)} ms, search ${String(filterMs)} ms`);
       expect(loadMs).toBeLessThan(5000);
+
+      // 2,000 failing and 2,000 flaky results: lists render in pages of 100, not all at once.
+      await page.goto(`${pathToFileURL(result.indexHtmlPath).href}#/failures`);
+      const firstGroup = page.locator('.rw-failure-list').first();
+      await firstGroup.locator('.rw-failure').first().waitFor();
+      expect(await firstGroup.locator('.rw-failure').count()).toBe(100);
+      const more = page.locator('.rw-show-more').first();
+      await expect.poll(() => more.textContent()).toBe('Show 100 more (1900 remaining)');
+      await more.click();
+      expect(await firstGroup.locator('.rw-failure').count()).toBe(200);
       await page.close();
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

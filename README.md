@@ -1,161 +1,159 @@
 # ReportWright
 
-ReportWright is an open-source, Playwright-focused test reporting package designed to help QA engineers discover, explore, analyze, and understand their automated test suites through a modern static reporting dashboard.
-
-> **Development status:** pre-release. Playwright collection (M3), the offline HTML report (M4/M5), static test discovery (M6), and pytest support (M7) are implemented. Other framework adapters are planned.
+ReportWright turns test runs into a self-contained HTML report that QA engineers can open straight from disk. It works with **Playwright** (JavaScript/TypeScript) and **pytest** (Python), and it also lists the tests that exist in your code but did not run.
 
 ![ReportWright report overview](./docs/images/report-overview.png)
 
-## Overview
+## Features
 
-ReportWright produces a self-contained HTML report from your test runs:
-
-- **Offline static report:** open `index.html` straight from disk or a CI artifact. No server, database, CDN, or network access is needed.
-- **Built for analysis:** pass rate and status breakdown, per-project results, full retry history with errors, steps, and attachments, failure grouping, and flaky-test detection.
-- **Tests that did not run:** static discovery reads your test files (without executing them) and lists the tests that were filtered out, ignored, or never reached, with a discovery coverage figure.
-- **Playwright-first, framework-independent core:** the generator works on a neutral data model, so other frameworks plug into the same report.
+- **Offline report:** open `index.html` from disk or a CI artifact. No server, database, CDN, or network access.
+- **Built for analysis:** pass rate and status breakdown, per-project results, full retry history with errors, steps and attachments, failure grouping, and flaky-test detection.
+- **Tests that did not run:** static discovery reads your test files (without executing them) and lists tests that were filtered out, skipped, or never reached, with a discovery coverage figure.
+- **One report model:** both frameworks feed the same framework-independent data model and dashboard.
 
 | Framework  | Language               | Discovery | Execution results                                      |
 | :--------- | :--------------------- | :-------- | :----------------------------------------------------- |
 | Playwright | JavaScript, TypeScript | Static    | Collected live by the Playwright reporter              |
 | pytest     | Python                 | Static    | Imported from pytest's JUnit XML (`pytest --junitxml`) |
 
-Other frameworks (JUnit, NUnit/xUnit, PHPUnit, RSpec, Jest, Vitest) are not supported yet.
+Other frameworks (Jest, Vitest, JUnit, NUnit, xUnit, PHPUnit, RSpec) are not supported.
+
+## Requirements and compatibility
+
+| Component         | Supported                                                                              |
+| :---------------- | :------------------------------------------------------------------------------------- |
+| Node.js           | 20, 22, 24 (`engines: >=20.0.0`); the CI workflow runs on each                         |
+| Module formats    | ESM (`import`) and CommonJS (`require`), with TypeScript declarations for both         |
+| Playwright        | `@playwright/test >= 1.40`, an optional peer dependency; ReportWright never bundles it |
+| pytest            | Any version that writes JUnit XML (`--junitxml`); tested with pytest 9                 |
+| Report schema     | Writes schema `1.1.0`; reads any `1.x` report document                                 |
+| Report viewing    | Any modern browser over `file://`; verified in Chromium                                |
+| Operating systems | Linux and Windows (tested); macOS (expected, not tested). IDs are stable across OSes   |
 
 ## Installation
 
-ReportWright is not yet published to npm. Until then, build it from this repository and install it into your project:
-
 ```bash
-npm install
-npm run build
-npm pack                      # creates reportwright-0.1.0.tgz
-cd ../your-project
-npm install ../reportwright/reportwright-0.1.0.tgz
+npm install --save-dev reportwright
 ```
 
-Requirements: Node.js `>= 20` and `@playwright/test >= 1.40` (a peer dependency; ReportWright does not bundle Playwright).
+Playwright users also need `@playwright/test` (already present in a Playwright project). pytest users need no Python package for ReportWright itself.
 
-## Playwright Reporter Setup
+## Quick start: Playwright
+
+Add the reporter to `playwright.config.ts`:
 
 ```ts
-// playwright.config.ts
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   retries: 1,
-  reporter: [
-    ['list'],
-    [
-      'reportwright',
-      { title: 'Storefront E2E', projectName: 'storefront', outputDir: 'reportwright-report' },
-    ],
-  ],
+  reporter: [['list'], ['reportwright', { title: 'Storefront E2E', projectName: 'storefront' }]],
 });
 ```
 
-## Generating and Opening the Report
-
-Run your tests as usual:
+Run your tests as usual. The report is written at the end of the run:
 
 ```bash
 npx playwright test
 # ReportWright report: /path/to/project/reportwright-report/index.html
 ```
 
-Open the printed `index.html` by double-clicking it or with `open` (macOS), `xdg-open` (Linux), or `start` (Windows). Keep the whole `reportwright-report/` folder together when sharing it, and add it to `.gitignore`.
+See the [Playwright Integration Guide](./docs/integrations/playwright.md) for every option.
 
-To generate a report from your own data, call the API directly:
+## Quick start: pytest
 
-```ts
-import { generateReport } from 'reportwright';
+Run pytest with JUnit XML (`xunit1` adds file and line information):
 
-const { indexHtmlPath } = await generateReport(dataset, { outputDir: 'reportwright-report' });
+```bash
+pytest --junitxml=reports/junit.xml -o junit_family=xunit1 -o junit_logging=system-out
 ```
 
-Further reading:
+Then import the XML and generate the report, for example from `scripts/pytest-report.mjs`:
 
-- [Playwright Integration Guide](./docs/integrations/playwright.md): reporter options, collected data, automatic generation.
-- [Report Generation](./docs/report-generation.md): validation, output structure, attachments, offline behaviour, API, limitations.
-- [Test Discovery](./docs/test-discovery.md): what is discovered, configuration, identity and merge rules, diagnostics, limitations.
-- [pytest Support](./docs/pytest.md): running pytest with JUnit XML, importing results, supported patterns, parametrized tests.
-- [Example Playwright project](./examples/playwright-project/playwright.config.ts)
+```js
+import { generateReport, importPytestResults } from 'reportwright';
 
-## Planned Features
+const { dataset, attachmentBodies } = await importPytestResults({
+  junitXmlPath: 'reports/junit.xml',
+  rootDir: process.cwd(), // pytest's rootdir
+  title: 'Users API',
+});
+const { indexHtmlPath } = await generateReport(dataset, { attachmentBodies });
+console.log(`Report: ${indexHtmlPath}`);
+```
 
-- Static discovery for other languages and frameworks.
-- Cross-run history and flaky trends.
-- Additional framework adapters (`junit`, `nunit`/`xunit`, `phpunit`, `rspec`).
+```bash
+node scripts/pytest-report.mjs
+```
 
-## Technology Stack
+See [pytest Support](./docs/pytest.md) for supported patterns, parametrized tests, reruns and limitations.
 
-- **Language:** TypeScript (strict mode), targeting ESM and CommonJS consumers
-- **Runtime:** Node.js (`>=20.0.0`)
-- **Bundler:** `tsup`
-- **Testing:** `vitest`
-- **Linting & Formatting:** `eslint`, `prettier`
-- **Initial Target Framework:** Playwright Test (`@playwright/test`)
+## Opening and sharing the report
 
-## Development Setup
+Open `reportwright-report/index.html` by double-clicking it, or with `open` (macOS), `xdg-open` (Linux) or `start` (Windows). Keep the whole folder together when sharing it (attachments live next to `index.html`), and add it to `.gitignore`.
 
-1. Ensure Node.js `>=20.0.0` and npm are installed.
-2. Install dependencies:
+On each run ReportWright replaces the output directory, but only if it created that directory. It refuses to write into the project, working or home directory, or any of their parents.
+
+## Documentation
+
+- [Playwright Integration Guide](./docs/integrations/playwright.md): reporter options, collected data, retries, attachments.
+- [pytest Support](./docs/pytest.md): JUnit XML, importing results, discovery patterns, parametrized tests.
+- [Test Discovery](./docs/test-discovery.md): what is discovered, configuration, identity and merge rules, diagnostics.
+- [Report Generation](./docs/report-generation.md): validation, output structure, attachments, offline behaviour, security.
+- [Configuration and core concepts](./docs/architecture/core-infrastructure.md): configuration defaults, stable test IDs, adapters.
+- [Data model](./docs/architecture/core-data-model.md): the report dataset and schema versioning.
+- [API reference](./docs/api.md): every public export.
+- [Changelog](./CHANGELOG.md) and [releasing](./docs/releasing.md).
+- [Example Playwright project](./examples/playwright-project/playwright.config.ts).
+
+## Troubleshooting
+
+| Symptom                                                                                               | Cause and fix                                                                                                                                                                                     |
+| :---------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Refusing to use "…" as the report directory`                                                         | `outputDir` is (or links to) the project, working or home directory, or one of their parents. Use a dedicated subfolder such as `reportwright-report`.                                            |
+| `Refusing to clean "…": it was not created by ReportWright`                                           | The output directory already holds other files. Choose a new `outputDir`, delete the folder, or set `report: { cleanOutputDir: false }`.                                                          |
+| No report is written after `npx playwright test`                                                      | Check that `'reportwright'` is in `reporter` and that `report.enabled` and `enabled` are not `false`. Look for `ReportWright` messages in the console.                                            |
+| pytest tests show no file or line number                                                              | pytest's default `xunit2` format omits them. Add `-o junit_family=xunit1`.                                                                                                                        |
+| pytest ran no tests and the report shows only a collection error                                      | pytest stops when a module fails to import. Fix the import, or pass `--continue-on-collection-errors`.                                                                                            |
+| `Cannot find module '@playwright/test/reporter'` when type-checking (pytest-only TypeScript projects) | The type declarations reference Playwright's reporter types. Enable `skipLibCheck` (the `tsc --init` default) or add `@playwright/test` as a dev dependency. Runtime code never loads Playwright. |
+| Screenshots or traces are missing when the report is opened elsewhere                                 | Attachments are copied next to `index.html`; share the whole folder. With `attachments.mode: 'link'`, files stay in place and only work on the machine that ran the tests.                        |
+| `ReportWright dashboard assets were not found`                                                        | Only happens when running from a source checkout: run `npm run build`.                                                                                                                            |
+| The theme choice is not remembered                                                                    | Some browsers block `localStorage` for `file://` pages. The report still works.                                                                                                                   |
+
+## Limitations
+
+- Static discovery reads source code without running it. Tests created dynamically (loops over data, `exec`, generated parametrize lists) are reported as diagnostics instead of being guessed.
+- Failure grouping matches the error name and first message line. It shows shared symptoms, not proven root causes.
+- One report covers one execution of one framework. Combining a Playwright run and a pytest run into one report, and history across runs, are not supported.
+- pytest's JUnit XML has no step or attachment data other than captured output, and earlier rerun attempts (pytest-rerunfailures) carry no failure details.
+
+## Development
 
 ```bash
 npm install
+npm run build          # ESM, CommonJS, declarations, and the dashboard bundle into dist/
+npm run typecheck
+npm run lint
+npm run format:check
+npm test               # unit and integration tests; needs a build, Chromium (npx playwright install chromium), and pytest for the pytest suite
+npm run check:package  # packs the tarball and checks ESM, CJS, and TypeScript consumers
 ```
 
-3. Available development scripts:
-
-```bash
-npm run typecheck     # Run TypeScript type checking
-npm run lint          # Run ESLint across the repository
-npm run format        # Format files with Prettier
-npm run format:check  # Check formatting without modifying files
-npm run test          # Run unit and integration tests (build first; the report UI test needs Chromium)
-npm run test:watch    # Run Vitest in watch mode
-npm run build         # Build ESM, CommonJS, and TypeScript declarations into dist/
-npm run dev           # Build in watch mode
-npm run clean         # Remove build output in dist/
-```
-
-## Project Structure
+To try an unpublished build in another project: `npm pack`, then `npm install ../reportwright/reportwright-<version>.tgz`.
 
 ```text
-reportwright/
-├── src/
-│   ├── core/
-│   │   ├── adapters/       # Framework adapter contracts
-│   │   ├── config/         # Configuration types, defaults, validation, and resolver
-│   │   ├── identity/       # Deterministic cross-platform test case IDs
-│   │   ├── models/         # Core framework-independent domain models
-│   │   ├── normalization/  # Status, duration, and timestamp normalization
-│   │   ├── schema/         # Report schema versioning
-│   │   └── utils/          # Shared core utilities (planned)
-│   ├── adapters/
-│   │   ├── playwright/     # Playwright reporter, collector, mappers, and adapter
-│   │   ├── pytest/         # pytest adapter: JUnit XML import
-│   │   └── registry/       # Explicit framework adapter registry
-│   ├── reporter/           # Reporter entry points (planned)
-│   ├── discovery/          # Static test discovery: scanner, engine, merge
-│   │   └── adapters/       # Discovery adapters (Playwright JS/TS, pytest)
-│   ├── generator/          # Validation, serialization, assets, and HTML report generation
-│   ├── dashboard/          # Report UI (bundled into dist/dashboard)
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── styles/
-│   │   └── scripts/
-│   └── index.ts            # Public package entry point
-├── tests/
-│   ├── unit/               # Unit tests
-│   ├── integration/        # Playwright integration tests
-│   ├── fixtures/           # Test fixtures
-│   └── helpers/            # Sample projects used by integration tests
-├── examples/
-│   └── playwright-project/ # Example Playwright configuration and specs
-└── docs/                   # Architecture and integration documentation
+src/
+├── core/         # Data model, configuration, stable IDs, normalization, schema versioning, adapter contracts
+├── adapters/     # Playwright reporter, pytest JUnit XML import, adapter registry
+├── discovery/    # Static test discovery: scanner, engine, merge, Playwright and pytest adapters
+├── generator/    # Validation, serialization, attachments, HTML report generation
+├── dashboard/    # Report UI (bundled into dist/dashboard)
+└── index.ts      # Public entry point
+tests/            # unit/, integration/, fixtures/, helpers/
+examples/         # Example Playwright project
+docs/             # Guides and architecture notes
 ```
 
 ## License
 
-This project is licensed under the [MIT License](./LICENSE).
+[MIT](./LICENSE)

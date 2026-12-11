@@ -3,6 +3,7 @@ import type { TestStep } from '../../core/models/test-step.js';
 import { isFlakyResult } from '../../generator/summary.js';
 import { errorView } from '../components/error-view.js';
 import {
+  cappedList,
   card,
   emptyState,
   lazyDetails,
@@ -184,23 +185,26 @@ export function renderFailures(index: ReportIndex): HTMLElement {
             { class: 'rw-note' },
             'Failures are grouped when their error name and first message line match exactly. Groups show shared symptoms; they do not prove a shared root cause.',
           ),
-          failureGroups.map((group) => {
-            const results = group.resultIds.flatMap((id) => index.resultById.get(id) ?? []);
-            return card(
-              h(
-                'span',
-                { class: 'rw-group-title' },
-                h('span', { class: 'rw-count' }, String(results.length)),
-                h('code', { class: 'rw-signature' }, group.signature),
-              ),
-              h(
-                'ul',
-                { class: 'rw-failure-list' },
-                results.map((result) => failureItem(index, result)),
-              ),
-              { flush: true },
-            );
-          }),
+          cappedList(
+            h('div', { class: 'rw-stack' }),
+            failureGroups,
+            (group) => {
+              const results = group.resultIds.flatMap((id) => index.resultById.get(id) ?? []);
+              return card(
+                h(
+                  'span',
+                  { class: 'rw-group-title' },
+                  h('span', { class: 'rw-count' }, String(results.length)),
+                  h('code', { class: 'rw-signature' }, group.signature),
+                ),
+                cappedList(h('ul', { class: 'rw-failure-list' }), results, (result) =>
+                  failureItem(index, result),
+                ),
+                { flush: true },
+              );
+            },
+            50,
+          ),
         ),
     flaky.length > 0
       ? card(
@@ -213,10 +217,8 @@ export function renderFailures(index: ReportIndex): HTMLElement {
               { class: 'rw-note rw-note-inset' },
               'These results passed only after one or more failed attempts in this run. Earlier attempts and their evidence are kept.',
             ),
-            h(
-              'ul',
-              { class: 'rw-failure-list' },
-              flaky.map((result) => failureItem(index, result)),
+            cappedList(h('ul', { class: 'rw-failure-list' }), flaky, (result) =>
+              failureItem(index, result),
             ),
           ),
           { flush: true },

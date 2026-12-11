@@ -60,8 +60,15 @@ function isSameOrAncestor(candidate: string, dir: string): boolean {
  * ancestors, and only cleans directories that ReportWright created before.
  */
 async function prepareOutputDir(outputDir: string, clean: boolean, baseDir: string): Promise<void> {
+  const real = (dir: string): Promise<string> => fs.realpath(dir).catch(() => path.resolve(dir));
+  // Compare real paths too, so a symlinked outputDir cannot point at a protected directory.
+  const candidates = [outputDir, await real(outputDir)];
   const protectedDirs = [path.parse(outputDir).root, process.cwd(), baseDir, os.homedir()];
-  if (protectedDirs.some((dir) => isSameOrAncestor(outputDir, path.resolve(dir)))) {
+  const protectedReal = [...protectedDirs.map((dir) => path.resolve(dir))];
+  for (const dir of protectedDirs) {
+    protectedReal.push(await real(dir));
+  }
+  if (candidates.some((c) => protectedReal.some((dir) => isSameOrAncestor(c, dir)))) {
     throw new ReportGenerationError(
       `Refusing to use "${outputDir}" as the report directory: it contains the project, working, or home directory.`,
     );

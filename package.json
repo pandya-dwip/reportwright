@@ -1,10 +1,21 @@
 {
   "name": "reportwright",
   "version": "0.1.0",
-  "description": "Playwright-focused test reporting and suite exploration dashboard for QA engineers.",
+  "description": "Offline HTML test reports and suite exploration for Playwright and pytest, with static test discovery.",
   "license": "MIT",
+  "author": "ReportWright Contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pandya-dwip/reportwright.git"
+  },
+  "homepage": "https://github.com/pandya-dwip/reportwright#readme",
+  "bugs": {
+    "url": "https://github.com/pandya-dwip/reportwright/issues"
+  },
   "keywords": [
     "playwright",
+    "pytest",
+    "junit",
     "test-reporter",
     "testing",
     "qa",
@@ -32,6 +43,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -46,7 +58,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/dashboard",
-    "clean": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\""
+    "clean": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "prepack": "npm run clean && npm run build",
+    "check:package": "node scripts/check-package.mjs"
   },
   "peerDependencies": {
     "@playwright/test": ">=1.40.0"
@@ -66,7 +80,7 @@
     "tsup": "^8.4.0",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.26.1",
-    "vitest": "^3.0.9"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@babel/parser": "^7.29.18",

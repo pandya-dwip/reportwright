@@ -107,4 +107,21 @@ describe('computeFailureGroups', () => {
     };
     expect(computeFailureGroups(dataset)[0]?.signature).toBe('Error: boom');
   });
+
+  it('truncates long signatures with a real ellipsis', () => {
+    const base = buildDataset();
+    const dataset = {
+      ...base,
+      results: base.results.map((result) => ({
+        ...result,
+        attempts: result.attempts.map((attempt) => ({
+          ...attempt,
+          errors: (attempt.errors ?? []).map((error) => ({ ...error, message: 'x'.repeat(400) })),
+        })),
+      })),
+    };
+    const signature = computeFailureGroups(dataset)[0]?.signature ?? '';
+    expect(signature).toHaveLength(301);
+    expect(signature.endsWith('x\u2026')).toBe(true);
+  });
 });

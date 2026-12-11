@@ -56,6 +56,29 @@ describe('XML reader', () => {
     expect(parseXml('<a/><b/>').error?.message).toBe('More than one root element.');
     expect(parseXml('not xml').error?.message).toBe('Text outside the root element.');
   });
+
+  it('rejects hostile nesting depth instead of exhausting the stack', () => {
+    const depth = 20_000;
+    const xml = '<testsuite>'.repeat(depth) + '<testcase/>' + '</testsuite>'.repeat(depth);
+    expect(parseXml(xml).error?.message).toBe('Elements are nested more than 256 levels deep.');
+    expect(convert(xml).diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+      'JUNIT_MALFORMED_XML',
+    );
+  });
+
+  it('parses large single-line documents in linear time with correct line numbers', () => {
+    const count = 40_000;
+    const body = Array.from({ length: count }, (_, i) => `<testcase name="t${String(i)}"/>`);
+    const started = performance.now();
+    const { root, error } = parseXml(`<testsuite>${body.join('')}</testsuite>`);
+    // Quadratic line counting took ~9 s here; linear parsing takes well under a second.
+    expect(performance.now() - started).toBeLessThan(3000);
+    expect(error).toBeUndefined();
+    expect(root?.children).toHaveLength(count);
+    expect(parseXml('<a>\n\n<b/>\n<c/></a>').root?.children.map((child) => child.line)).toEqual([
+      3, 4,
+    ]);
+  });
 });
 
 describe('pytest JUnit XML conversion', () => {
@@ -214,6 +237,20 @@ tests\\api\\test_users.py:5: RuntimeError</error></testcase>
       'Collection error in tests.test_broken: collection failure',
     );
     expect(data.diagnostics.map((item) => item.code)).toEqual(['PYTEST_COLLECTION_ERROR']);
+  });
+
+  it('checks each candidate file path once, however many testcases share it', () => {
+    const checked: string[] = [];
+    const body = Array.from(
+      { length: 50 },
+      (_, i) => `<testcase classname="tests.test_api.TestUsers" name="test_${String(i)}"/>`,
+    ).join('');
+    convert(suite(body), (candidate) => {
+      checked.push(candidate);
+      return candidate === 'tests/test_api.py';
+    });
+    expect(checked.length).toBeGreaterThan(0);
+    expect(new Set(checked).size).toBe(checked.length);
   });
 
   it('imports what it can from malformed, truncated, or unexpected XML', () => {

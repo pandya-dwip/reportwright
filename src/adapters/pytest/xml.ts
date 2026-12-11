@@ -63,6 +63,8 @@ function decodeEntities(raw: string, offset: number): string {
   });
 }
 
+/** JUnit reports nest a few levels; the cap keeps hostile input from exhausting the stack. */
+const MAX_DEPTH = 256;
 const NAME = /[A-Za-z_:][\w.:-]*/y;
 const ATTRIBUTE = /\s+([A-Za-z_:][\w.:-]*)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
 
@@ -72,16 +74,19 @@ export function parseXml(source: string): XmlParseResult {
   let root: XmlElement | undefined;
   let position = 0;
   // Offsets only grow while parsing, so lines are counted incrementally.
+  // The next newline is cached: re-searching from the last offset would rescan the rest of a
+  // single-line document (pytest's usual output) on every element.
   let countedTo = 0;
   let countedLines = 1;
+  let nextNewline = text.indexOf('\n');
   const lineAt = (offset: number): number => {
     if (offset < countedTo) {
-      countedTo = 0;
       countedLines = 1;
+      nextNewline = text.indexOf('\n');
     }
-    for (let index = text.indexOf('\n', countedTo); index !== -1 && index < offset;) {
+    while (nextNewline !== -1 && nextNewline < offset) {
       countedLines += 1;
-      index = text.indexOf('\n', index + 1);
+      nextNewline = text.indexOf('\n', nextNewline + 1);
     }
     countedTo = offset;
     return countedLines;
@@ -180,6 +185,12 @@ export function parseXml(source: string): XmlParseResult {
           line: lineAt(start),
           closed: selfClosing,
         };
+        if (stack.length >= MAX_DEPTH) {
+          throw new XmlError(
+            `Elements are nested more than ${String(MAX_DEPTH)} levels deep.`,
+            start,
+          );
+        }
         const parent = stack.at(-1);
         if (parent !== undefined) {
           parent.children.push(element);

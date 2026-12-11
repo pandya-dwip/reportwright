@@ -174,11 +174,11 @@ function failureSignature(result: TestResult): string {
     return `(no error details) Â· ${result.status}`;
   }
   const firstLine = (error.message.split('\n').find((line) => line.trim().length > 0) ?? '').trim();
-  // Messages often already start with the error name ("Error: â€¦"); avoid repeating it.
+  // Messages often already start with the error name ("Error: …"); avoid repeating it.
   const prefix =
     error.name !== undefined && !firstLine.startsWith(`${error.name}:`) ? `${error.name}: ` : '';
   const signature = `${prefix}${firstLine}`;
-  return signature.length > 300 ? `${signature.slice(0, 300)}â€¦` : signature;
+  return signature.length > 300 ? `${signature.slice(0, 300)}…` : signature;
 }
 
 /**

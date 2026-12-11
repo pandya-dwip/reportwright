@@ -133,7 +133,7 @@ reportwright-report/          # options.outputDir, resolved against baseDir
 ```
 
 - **Relative paths:** a relative `outputDir` is resolved against `baseDir`, which defaults to `process.cwd()`. The Playwright reporter sets `baseDir` to the directory containing `playwright.config`.
-- **Unsafe directories:** generation refuses an `outputDir` that is the filesystem root, the working directory, `baseDir`, or the home directory, or any directory that contains one of them.
+- **Unsafe directories:** generation refuses an `outputDir` that is the filesystem root, the working directory, `baseDir`, or the home directory, or any directory that contains one of them. Symbolic links and junctions are resolved first, so a link pointing at one of these directories is refused too.
 - **Cleaning:** `report.cleanOutputDir` (default `true`) deletes the previous report first, but only if the directory is empty or contains the `.reportwright` marker. A directory holding anything else is never deleted. Generation fails with `ReportGenerationError` instead.
 - **Version control:** add the report directory to `.gitignore`.
 
@@ -191,6 +191,6 @@ console.log(result.summary.overallStatus, result.warnings.length);
 
 - **Single run:** each report covers one run. There is no history, trend analysis, or cross-run flaky detection. A Playwright run and a pytest run (see [pytest Support](pytest.md)) produce separate reports.
 - **Heuristic failure groups:** groups match errors with the same name and first message line. Matching errors are a shared symptom, not a proven shared root cause, and the report says so.
-- **Large reports:** all data is embedded in `index.html`. Tables paginate, and steps and attachment previews render on demand. Runs with tens of thousands of results produce a large HTML file; a 6,000-result report is about 7 MB.
+- **Large reports:** all data is embedded in `index.html`. Tables paginate, failure and flaky lists show 100 entries at a time (failure groups 50 at a time) behind a **Show more** button, and steps and attachment previews render on demand. Runs with tens of thousands of results produce a large HTML file: a 6,000-result report is about 7 MB, and a 30,000-result report is about 37 MB. Measured in Chromium over `file://` for 30,000 results: generation about 0.5 s, first render about 0.5 s, search about 25 ms, page switches under 70 ms.
 - **Saved theme:** browsers that block `localStorage` on `file://` don't remember the theme choice.
 - **Discovery:** `generateReport` does not scan source files itself. The Playwright reporter merges static discovery into the dataset first; when calling the API directly, use `discoverTests` and `mergeDiscoveryResult` (see [Test Discovery](test-discovery.md)). A `dataset.discovery` that is not an object with `summary`, `diagnostics` and `adapters` is rejected with `INVALID_DISCOVERY`.

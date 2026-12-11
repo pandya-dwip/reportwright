@@ -1,6 +1,6 @@
 # ReportWright Core Infrastructure Architecture
 
-This document describes the M2 core infrastructure modules that power configuration resolution, stable test identity, adapter orchestration, normalization, and report schema versioning—while remaining completely framework-agnostic.
+This document describes the core infrastructure modules that power configuration resolution, stable test identity, adapter orchestration, normalization, and report schema versioning—while remaining completely framework-agnostic.
 
 ## 1. Configuration Architecture ([src/core/config/](../../src/core/config/index.ts))
 

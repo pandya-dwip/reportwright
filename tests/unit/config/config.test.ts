@@ -115,7 +115,7 @@ describe('Configuration resolution and validation', () => {
   it('rejects invalid configuration values with descriptive field paths', () => {
     const invalidThemeConfig = { theme: 'neon' } as unknown as ReportWrightUserConfig;
 
-    expect(() => resolveConfig(invalidThemeConfig)).toThrowError(ConfigValidationError);
+    expect(() => resolveConfig(invalidThemeConfig)).toThrow(ConfigValidationError);
 
     try {
       validateConfig(invalidThemeConfig);
@@ -173,10 +173,10 @@ describe('Configuration resolution and validation', () => {
   });
 
   it('rejects non-object root configuration values', () => {
-    expect(() => resolveConfig(null as unknown as ReportWrightUserConfig)).toThrowError(
+    expect(() => resolveConfig(null as unknown as ReportWrightUserConfig)).toThrow(
       ConfigValidationError,
     );
-    expect(() => resolveConfig([] as unknown as ReportWrightUserConfig)).toThrowError(
+    expect(() => resolveConfig([] as unknown as ReportWrightUserConfig)).toThrow(
       ConfigValidationError,
     );
   });

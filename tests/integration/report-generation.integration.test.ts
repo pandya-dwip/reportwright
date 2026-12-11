@@ -347,6 +347,21 @@ describe('generateReport', () => {
     ).rejects.toThrow(/inside the report directory/);
   });
 
+  it('refuses an outputDir that is a symlink to a protected directory', async () => {
+    const base = tempDir();
+    fs.symlinkSync(base, path.join(base, 'link-to-base'), 'junction');
+    const dataset = buildDataset({ tests: 1 });
+
+    await expect(
+      generateReport(dataset, {
+        baseDir: base,
+        outputDir: 'link-to-base',
+        report: { cleanOutputDir: false },
+      }),
+    ).rejects.toThrow(/Refusing to use/);
+    expect(fs.existsSync(path.join(base, 'index.html'))).toBe(false);
+  });
+
   it('only cleans directories that ReportWright created', async () => {
     const base = tempDir();
     const foreign = path.join(base, 'my-docs');

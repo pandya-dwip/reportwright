@@ -1,5 +1,5 @@
 import type { TestStatus } from '../../core/models/common.js';
-import { h, type Child } from '../scripts/dom.js';
+import { append, h, type Child } from '../scripts/dom.js';
 import { STATUS_LABEL } from '../scripts/format.js';
 import { icon, type IconName } from './icons.js';
 
@@ -187,4 +187,33 @@ export function lazyDetails(
     }
   });
   return details;
+}
+
+/**
+ * Renders `step` items at a time into `container`, behind a "Show more" button, so pages with
+ * thousands of entries stay fast to open.
+ */
+export function cappedList<T>(
+  container: HTMLElement,
+  items: readonly T[],
+  render: (item: T) => HTMLElement,
+  step = 100,
+): HTMLElement {
+  const wrapper = h('div', null, container);
+  let shown = 0;
+  const more = h('button', { class: 'rw-btn rw-btn-small rw-show-more', type: 'button' });
+  const showNext = (): void => {
+    append(container, items.slice(shown, shown + step).map(render));
+    shown = Math.min(items.length, shown + step);
+    const remaining = items.length - shown;
+    if (remaining > 0) {
+      more.textContent = `Show ${String(Math.min(step, remaining))} more (${String(remaining)} remaining)`;
+    } else {
+      more.remove();
+    }
+  };
+  more.addEventListener('click', showNext);
+  wrapper.appendChild(more);
+  showNext();
+  return wrapper;
 }

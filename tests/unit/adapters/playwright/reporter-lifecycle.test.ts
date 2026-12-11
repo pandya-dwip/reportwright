@@ -202,7 +202,7 @@ describe('ReportWrightPlaywrightReporter lifecycle & adapter integration', () =>
       createPlaywrightReporter({
         theme: 'invalid-theme' as never,
       }),
-    ).toThrowError(ConfigValidationError);
+    ).toThrow(ConfigValidationError);
   });
 
   it('handles empty suites, printsToStdio, and idempotent onEnd/onExit finalization', async () => {

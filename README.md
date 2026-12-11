@@ -129,6 +129,8 @@ On each run ReportWright replaces the output directory, but only if it created t
 
 ## Development
 
+New to the codebase? [PROJECT.md](./PROJECT.md) explains the architecture, data model, pipelines, security design and contribution guidelines.
+
 ```bash
 npm install
 npm run build          # ESM, CommonJS, declarations, and the dashboard bundle into dist/

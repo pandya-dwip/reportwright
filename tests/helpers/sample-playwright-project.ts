@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 export const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
 export const DIST_CJS_PATH = path.join(REPO_ROOT, 'dist', 'index.cjs');
+/** The `reportwright/playwright` reporter entry (CommonJS build). */
+export const DIST_PLAYWRIGHT_CJS_PATH = path.join(REPO_ROOT, 'dist', 'playwright.cjs');
 const PLAYWRIGHT_CLI_PATH = require.resolve('@playwright/test/cli');
 const PLAYWRIGHT_TEST_URL = pathToFileURL(require.resolve('@playwright/test')).href;
 
@@ -93,7 +95,7 @@ export function runSampleProject(
   );
   fs.writeFileSync(
     path.join(dir, 'playwright.config.mjs'),
-    CONFIG(DIST_CJS_PATH, {
+    CONFIG(DIST_PLAYWRIGHT_CJS_PATH, {
       title: 'Storefront E2E',
       projectName: 'storefront',
       ...reporterOptions,

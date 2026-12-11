@@ -6,9 +6,9 @@ When the run ends, the reporter also writes a standalone offline HTML report (se
 
 ## 1. Installation Requirements
 
-- **Node.js:** `>= 20.0.0`
+- **Node.js:** `>= 22`
 - **Playwright Test:** `@playwright/test >= 1.40.0` (declared as an optional peer dependency; ReportWright never bundles Playwright or installs a duplicate copy)
-- **Package:** `reportwright` (ESM and CommonJS supported)
+- **Package:** `reportwright`; the reporter is imported from `reportwright/playwright` (ESM and CommonJS supported)
 
 ## 2. Playwright Version Compatibility
 
@@ -38,11 +38,11 @@ Invalid configuration values throw `ConfigValidationError` immediately when the 
 
 ## 4. Registering ReportWright in `playwright.config.ts`
 
-You can configure ReportWright directly by package name (using its default export) or construct a reporter instance explicitly with `createPlaywrightReporter`:
+Configure ReportWright by its Playwright entry point, `reportwright/playwright` (Playwright loads its default export), or construct a reporter instance explicitly with `createPlaywrightReporter`. Everything Playwright-specific is imported from `reportwright/playwright`; the package root (`reportwright`) holds only framework-independent APIs and never needs Playwright installed.
 
 ```ts
 import { defineConfig, devices } from '@playwright/test';
-import type { PlaywrightReporterOptions } from 'reportwright';
+import type { PlaywrightReporterOptions } from 'reportwright/playwright';
 
 const reportWrightOptions: PlaywrightReporterOptions = {
   title: 'Storefront E2E Suite',
@@ -67,7 +67,7 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
-  reporter: [['list'], ['reportwright', reportWrightOptions]],
+  reporter: [['list'], ['reportwright/playwright', reportWrightOptions]],
 });
 ```
 
@@ -89,7 +89,7 @@ There are two supported ways to access the collected `PlaywrightExecutionDataset
 2. **Programmatically via `createPlaywrightReporter()`** (for custom test runners or programmatic usage):
 
    ```ts
-   import { createPlaywrightReporter } from 'reportwright';
+   import { createPlaywrightReporter } from 'reportwright/playwright';
 
    const reporter = createPlaywrightReporter({ title: 'API Checks' });
    // After Playwright finishes onEnd / onExit:

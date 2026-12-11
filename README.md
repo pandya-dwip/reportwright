@@ -10,6 +10,7 @@ ReportWright turns test runs into a self-contained HTML report that QA engineers
 - **Built for analysis:** pass rate and status breakdown, per-project results, full retry history with errors, steps and attachments, failure grouping, and flaky-test detection.
 - **Tests that did not run:** static discovery reads your test files (without executing them) and lists tests that were filtered out, skipped, or never reached, with a discovery coverage figure.
 - **One report model:** both frameworks feed the same framework-independent data model and dashboard.
+- **Local preview:** `npx reportwright preview` serves a generated report at `http://127.0.0.1:41783/`.
 
 | Framework  | Language               | Discovery | Execution results                                      |
 | :--------- | :--------------------- | :-------- | :----------------------------------------------------- |
@@ -20,15 +21,16 @@ Other frameworks (Jest, Vitest, JUnit, NUnit, xUnit, PHPUnit, RSpec) are not sup
 
 ## Requirements and compatibility
 
-| Component         | Supported                                                                              |
-| :---------------- | :------------------------------------------------------------------------------------- |
-| Node.js           | 20, 22, 24 (`engines: >=20.0.0`); the CI workflow runs on each                         |
-| Module formats    | ESM (`import`) and CommonJS (`require`), with TypeScript declarations for both         |
-| Playwright        | `@playwright/test >= 1.40`, an optional peer dependency; ReportWright never bundles it |
-| pytest            | Any version that writes JUnit XML (`--junitxml`); tested with pytest 9                 |
-| Report schema     | Writes schema `1.1.0`; reads any `1.x` report document                                 |
-| Report viewing    | Any modern browser over `file://`; verified in Chromium                                |
-| Operating systems | Linux and Windows (tested); macOS (expected, not tested). IDs are stable across OSes   |
+| Component         | Supported                                                                                                 |
+| :---------------- | :-------------------------------------------------------------------------------------------------------- |
+| Node.js           | 22 or later (`engines: >=22`); CI runs Node 22 and 24 on Linux and Windows, and 26 on Linux               |
+| Module formats    | ESM (`import`) and CommonJS (`require`), with TypeScript declarations for both                            |
+| Entry points      | `reportwright` (framework-independent, no Playwright needed) and `reportwright/playwright` (the reporter) |
+| Playwright        | `@playwright/test >= 1.40`, an optional peer dependency; ReportWright never bundles it                    |
+| pytest            | Any version that writes JUnit XML (`--junitxml`); tested with pytest 9                                    |
+| Report schema     | Writes schema `1.1.0`; reads any `1.x` report document                                                    |
+| Report viewing    | Any modern browser over `file://`; verified in Chromium                                                   |
+| Operating systems | Linux and Windows (tested); macOS (expected, not tested). IDs are stable across OSes                      |
 
 ## Installation
 
@@ -36,7 +38,7 @@ Other frameworks (Jest, Vitest, JUnit, NUnit, xUnit, PHPUnit, RSpec) are not sup
 npm install --save-dev reportwright
 ```
 
-Playwright users also need `@playwright/test` (already present in a Playwright project). pytest users need no Python package for ReportWright itself.
+Playwright users also need `@playwright/test` (already present in a Playwright project) and import the reporter from `reportwright/playwright`. pytest users and API-only users use the package root, `reportwright`, which needs neither Playwright nor any Python package.
 
 ## Quick start: Playwright
 
@@ -47,9 +49,14 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   retries: 1,
-  reporter: [['list'], ['reportwright', { title: 'Storefront E2E', projectName: 'storefront' }]],
+  reporter: [
+    ['list'],
+    ['reportwright/playwright', { title: 'Storefront E2E', projectName: 'storefront' }],
+  ],
 });
 ```
+
+Upgrading from 0.x? The reporter moved from `'reportwright'` to `'reportwright/playwright'`; see [Migrating from 0.x](./docs/api.md#migrating-from-0x).
 
 Run your tests as usual. The report is written at the end of the run:
 
@@ -125,7 +132,7 @@ Open the printed URL. Press **Ctrl+C** to stop the server and free the port.
 - **Port in use:** if `41783` is taken, the command stops with an error. It never picks another port or touches the other program; choose a free one with `--port`.
 - **Network access:** by default the server listens on `127.0.0.1`, so only your computer can open it. `--host 0.0.0.0` makes the report reachable by anyone on your network, without authentication, and the command prints a warning. Reports can contain test names, source file paths, logs and attachments, so use it only on networks you trust.
 - Only files inside the report folder are served, with no directory listings; links that point outside the folder are refused.
-- Requires Node.js 20 or later, like the rest of the package. Installed locally, the command is also available as `reportwright` in npm scripts.
+- Requires Node.js 22 or later, like the rest of the package. Installed locally, the command is also available as `reportwright` in npm scripts.
 
 ## Documentation
 
@@ -141,17 +148,17 @@ Open the printed URL. Press **Ctrl+C** to stop the server and free the port.
 
 ## Troubleshooting
 
-| Symptom                                                                                               | Cause and fix                                                                                                                                                                                     |
-| :---------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Refusing to use "…" as the report directory`                                                         | `outputDir` is (or links to) the project, working or home directory, or one of their parents. Use a dedicated subfolder such as `reportwright-report`.                                            |
-| `Refusing to clean "…": it was not created by ReportWright`                                           | The output directory already holds other files. Choose a new `outputDir`, delete the folder, or set `report: { cleanOutputDir: false }`.                                                          |
-| No report is written after `npx playwright test`                                                      | Check that `'reportwright'` is in `reporter` and that `report.enabled` and `enabled` are not `false`. Look for `ReportWright` messages in the console.                                            |
-| pytest tests show no file or line number                                                              | pytest's default `xunit2` format omits them. Add `-o junit_family=xunit1`.                                                                                                                        |
-| pytest ran no tests and the report shows only a collection error                                      | pytest stops when a module fails to import. Fix the import, or pass `--continue-on-collection-errors`.                                                                                            |
-| `Cannot find module '@playwright/test/reporter'` when type-checking (pytest-only TypeScript projects) | The type declarations reference Playwright's reporter types. Enable `skipLibCheck` (the `tsc --init` default) or add `@playwright/test` as a dev dependency. Runtime code never loads Playwright. |
-| Screenshots or traces are missing when the report is opened elsewhere                                 | Attachments are copied next to `index.html`; share the whole folder. With `attachments.mode: 'link'`, files stay in place and only work on the machine that ran the tests.                        |
-| `ReportWright dashboard assets were not found`                                                        | Only happens when running from a source checkout: run `npm run build`.                                                                                                                            |
-| The theme choice is not remembered                                                                    | Some browsers block `localStorage` for `file://` pages. The report still works.                                                                                                                   |
+| Symptom                                                                                     | Cause and fix                                                                                                                                                              |
+| :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Refusing to use "…" as the report directory`                                               | `outputDir` is (or links to) the project, working or home directory, or one of their parents. Use a dedicated subfolder such as `reportwright-report`.                     |
+| `Refusing to clean "…": it was not created by ReportWright`                                 | The output directory already holds other files. Choose a new `outputDir`, delete the folder, or set `report: { cleanOutputDir: false }`.                                   |
+| `…/reportwright/dist/index.js: file must export a single class.` (after upgrading from 0.x) | The reporter moved: use `['reportwright/playwright', options]` instead of `['reportwright', options]`.                                                                     |
+| No report is written after `npx playwright test`                                            | Check that `'reportwright/playwright'` is in `reporter` and that `report.enabled` and `enabled` are not `false`. Look for `ReportWright` messages in the console.          |
+| pytest tests show no file or line number                                                    | pytest's default `xunit2` format omits them. Add `-o junit_family=xunit1`.                                                                                                 |
+| pytest ran no tests and the report shows only a collection error                            | pytest stops when a module fails to import. Fix the import, or pass `--continue-on-collection-errors`.                                                                     |
+| Screenshots or traces are missing when the report is opened elsewhere                       | Attachments are copied next to `index.html`; share the whole folder. With `attachments.mode: 'link'`, files stay in place and only work on the machine that ran the tests. |
+| `ReportWright dashboard assets were not found`                                              | Only happens when running from a source checkout: run `npm run build`.                                                                                                     |
+| The theme choice is not remembered                                                          | Some browsers block `localStorage` for `file://` pages. The report still works.                                                                                            |
 
 ## Limitations
 

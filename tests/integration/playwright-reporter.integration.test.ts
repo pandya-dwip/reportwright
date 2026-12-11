@@ -6,12 +6,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { PlaywrightExecutionDataset } from '../../src/index.js';
+import type { PlaywrightExecutionDataset } from '../../src/playwright.js';
 
 const require = createRequire(import.meta.url);
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
-const DIST_CJS_PATH = path.join(REPO_ROOT, 'dist', 'index.cjs');
-const DIST_ESM_PATH = path.join(REPO_ROOT, 'dist', 'index.js');
+// The reporter as Playwright loads it: `reportwright/playwright`, CommonJS and ESM builds.
+const DIST_CJS_PATH = path.join(REPO_ROOT, 'dist', 'playwright.cjs');
+const DIST_ESM_PATH = path.join(REPO_ROOT, 'dist', 'playwright.js');
 const PLAYWRIGHT_CLI_PATH = require.resolve('@playwright/test/cli');
 const PLAYWRIGHT_TEST_URL = pathToFileURL(require.resolve('@playwright/test')).href;
 

@@ -24,7 +24,7 @@ const cli: Options = {
   outDir: 'dist',
   format: ['esm'],
   platform: 'node',
-  target: 'node20',
+  target: 'node22',
   sourcemap: true,
   dts: false,
   clean: false,
@@ -32,16 +32,17 @@ const cli: Options = {
 };
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  // Each entry is a public export path; shared code goes into chunks (one copy of each class).
+  entry: { index: 'src/index.ts', playwright: 'src/playwright.ts' },
   format: ['esm', 'cjs'],
   dts: true,
   sourcemap: true,
   clean: true,
   treeshake: true,
-  splitting: false,
+  splitting: true,
   shims: true,
   outDir: 'dist',
-  target: 'node20',
+  target: 'node22',
   external: ['@playwright/test'],
   // Built after the library so `clean` cannot remove them.
   onSuccess: async () => {

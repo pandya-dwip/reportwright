@@ -1,4 +1,4 @@
-// ponytail: small glob subset (`**`, `*`, `?`, `{a,b}`, `[...]`); switch to path.matchesGlob once Node 20 support ends.
+// ponytail: small glob subset (`**`, `*`, `?`, `{a,b}`, `[...]`); switch to path.matchesGlob once it is stable in every supported Node release (it was added as experimental in 22.5).
 
 function escapeRegExp(text: string): string {
   return text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');

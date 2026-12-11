@@ -1,20 +1,47 @@
 # API Reference
 
-Everything below is exported from the package root (`import … from 'reportwright'` or `require('reportwright')`). Nothing else is public: deep imports such as `reportwright/dist/...` are not supported and may change in any release.
+ReportWright has two public entry points, each available through `import` and `require` with TypeScript declarations:
 
-**Stability.** From v1.0.0 the package follows [Semantic Versioning](https://semver.org/). Removing or renaming an export, or changing a signature incompatibly, needs a major release. The exported list is pinned by `tests/unit/public-api.test.ts`.
+| Entry point               | Contents                                                                                                                     | Needs Playwright?                                                       |
+| :------------------------ | :--------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| `reportwright`            | Everything framework-independent: configuration, data model, discovery, report generation, pytest import, adapters registry. | No. Its declarations never reference `@playwright/test`.                |
+| `reportwright/playwright` | The Playwright reporter and adapter (§Playwright below).                                                                     | Only for its types (`@playwright/test` is an optional peer dependency). |
+
+Nothing else is public: deep imports such as `reportwright/dist/...` are not supported and may change in any release. The package also installs the `reportwright` command (`reportwright preview`, see the [README](../README.md#previewing-reports-locally)); it is not a JavaScript API.
+
+**Stability.** From v1.0.0 the package follows [Semantic Versioning](https://semver.org/). Removing or renaming an export, or changing a signature incompatibly, needs a major release. The exported lists of both entry points are pinned by `tests/unit/public-api.test.ts`.
 
 All types (`ReportDataset`, `TestCase`, `TestResult`, `ReportWrightUserConfig`, `GenerateReportOptions`, …) are exported as TypeScript types. The data model is described in [Core Data Model](architecture/core-data-model.md).
 
-## Playwright
+## Playwright (`reportwright/playwright`)
 
-| Export                                      | Kind     | Purpose                                                                                                   |
-| :------------------------------------------ | :------- | :-------------------------------------------------------------------------------------------------------- |
-| `default`, `ReportWrightPlaywrightReporter` | class    | The Playwright reporter. Used by name in `playwright.config.ts`: `reporter: [['reportwright', options]]`. |
-| `createPlaywrightReporter(options?)`        | function | Creates a configured reporter instance (for wrappers and tests).                                          |
-| `playwrightAdapter`                         | adapter  | The Playwright `TestFrameworkAdapter` (execution normalization and discovery).                            |
-| `registerPlaywrightAdapter(registry)`       | function | Registers `playwrightAdapter` on an `AdapterRegistry`.                                                    |
-| `playwrightDiscoveryAdapter`                | adapter  | Static discovery for Playwright JavaScript/TypeScript test files.                                         |
+```ts
+import { createPlaywrightReporter, type PlaywrightReporterOptions } from 'reportwright/playwright';
+```
+
+| Export                                      | Kind     | Purpose                                                                                                              |
+| :------------------------------------------ | :------- | :------------------------------------------------------------------------------------------------------------------- |
+| `default`, `ReportWrightPlaywrightReporter` | class    | The Playwright reporter. Used by name in `playwright.config.ts`: `reporter: [['reportwright/playwright', options]]`. |
+| `createPlaywrightReporter(options?)`        | function | Creates a configured reporter instance (for wrappers and tests).                                                     |
+| `playwrightAdapter`                         | adapter  | The Playwright `TestFrameworkAdapter` (execution normalization and discovery).                                       |
+| `registerPlaywrightAdapter(registry)`       | function | Registers `playwrightAdapter` on an `AdapterRegistry`.                                                               |
+
+Types: `PlaywrightReporterOptions`, `PlaywrightExecutionDataset`, `PlaywrightExecutionSnapshot`, `PlaywrightGlobalError`, `PlaywrightCollectionDiagnostic`.
+
+From the package root (no Playwright needed): `playwrightDiscoveryAdapter`, static discovery for Playwright JavaScript/TypeScript test files. It parses source text and does not use the `@playwright/test` package.
+
+### Migrating from 0.x
+
+Before 1.0 the Playwright reporter was exported from the package root, which made the root's type declarations depend on `@playwright/test`. It moved to `reportwright/playwright`:
+
+| Before (0.x)                                                                                                                            | Now                                                  |
+| :-------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- |
+| `reporter: [['reportwright', options]]`                                                                                                 | `reporter: [['reportwright/playwright', options]]`   |
+| `import ReportWright from 'reportwright'`                                                                                               | `import ReportWright from 'reportwright/playwright'` |
+| `import { createPlaywrightReporter, playwrightAdapter, registerPlaywrightAdapter, ReportWrightPlaywrightReporter } from 'reportwright'` | the same names from `'reportwright/playwright'`      |
+| `import type { PlaywrightReporterOptions, PlaywrightExecutionDataset, … } from 'reportwright'`                                          | the same types from `'reportwright/playwright'`      |
+
+Nothing else changed: options, behaviour and report output are the same, and all other exports stay in the root. The package root no longer has a default export. With the old `['reportwright']` reporter entry, Playwright stops at startup with `…/reportwright/dist/index.js: file must export a single class.`; update the entry as shown.
 
 Options: [Playwright Integration Guide §3](integrations/playwright.md#3-reporter-configuration).
 

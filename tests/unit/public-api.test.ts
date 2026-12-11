@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
 import * as api from '../../src/index.js';
+import * as playwright from '../../src/playwright.js';
 
 /**
- * The runtime public API. Adding an export is a minor change; removing or renaming one is a
+ * The runtime public API of the package root (`reportwright`). Adding an export is a minor change; removing or renaming one is a
  * breaking change. Update docs/api.md together with this list.
  */
+/** The runtime API of `reportwright/playwright`. */
+const PLAYWRIGHT_RUNTIME_EXPORTS = [
+  'ReportWrightPlaywrightReporter',
+  'createPlaywrightReporter',
+  'default',
+  'playwrightAdapter',
+  'registerPlaywrightAdapter',
+];
+
 const PUBLIC_RUNTIME_EXPORTS = [
   'AdapterNotFoundError',
   'AdapterRegistry',
@@ -19,16 +29,13 @@ const PUBLIC_RUNTIME_EXPORTS = [
   'REPORT_DOCUMENT_FORMAT',
   'ReportGenerationError',
   'ReportValidationError',
-  'ReportWrightPlaywrightReporter',
   'calculateDurationMs',
   'computeFailureGroups',
   'computeReportSummary',
   'createAdapterRegistry',
   'createCanonicalTestIdentity',
-  'createPlaywrightReporter',
   'createReportMetadata',
   'createStableTestCaseId',
-  'default',
   'discoverTests',
   'escapeJsonForHtml',
   'generateReport',
@@ -43,11 +50,9 @@ const PUBLIC_RUNTIME_EXPORTS = [
   'normalizeStatus',
   'normalizeTimestamp',
   'parseReportDocument',
-  'playwrightAdapter',
   'playwrightDiscoveryAdapter',
   'pytestAdapter',
   'pytestDiscoveryAdapter',
-  'registerPlaywrightAdapter',
   'registerPytestAdapter',
   'resolveConfig',
   'serializeReportDocument',
@@ -61,12 +66,24 @@ describe('public API', () => {
     expect(Object.keys(api).sort()).toEqual([...PUBLIC_RUNTIME_EXPORTS].sort());
   });
 
-  it('uses the Playwright reporter as the default export', () => {
-    expect(api.default).toBe(api.ReportWrightPlaywrightReporter);
+  it('keeps the root free of Playwright exports and of a default export', () => {
+    expect(
+      Object.keys(api).filter((name) => /playwright(?!Discovery)|^default$/i.test(name)),
+    ).toEqual([]);
   });
 
   it('exposes the default discovery excludes', () => {
     expect(api.DEFAULT_EXCLUDES).toContain('**/node_modules/**');
     expect(api.DEFAULT_CONFIG.exclude).toEqual(api.DEFAULT_EXCLUDES);
+  });
+});
+
+describe('reportwright/playwright API', () => {
+  it('exports exactly the documented runtime names', () => {
+    expect(Object.keys(playwright).sort()).toEqual([...PLAYWRIGHT_RUNTIME_EXPORTS].sort());
+  });
+
+  it('uses the Playwright reporter as the default export (what Playwright loads)', () => {
+    expect(playwright.default).toBe(playwright.ReportWrightPlaywrightReporter);
   });
 });

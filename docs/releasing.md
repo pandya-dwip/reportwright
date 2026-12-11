@@ -4,7 +4,7 @@ This is the checklist for publishing a version to npm. Publishing is irreversibl
 
 ## 1. Before the release
 
-1. CI is green on `master` for every Node version in `.github/workflows/ci.yml`.
+1. CI is green on `master` for every job in `.github/workflows/ci.yml` (Node 22 and 24 on Ubuntu and Windows, Node 26 on Ubuntu). Use Node.js 22 or later locally; `engines` is `>=22`.
 2. `npm audit --omit=dev` reports no vulnerabilities. Review `npm audit` (development dependencies) and record any accepted risk in the release notes.
 3. `CHANGELOG.md`: move the entries under the new version, set the date, and add the compare link.
 4. Update the version without creating a tag yet:
@@ -12,6 +12,8 @@ This is the checklist for publishing a version to npm. Publishing is irreversibl
    ```bash
    npm version 1.0.0 --no-git-tag-version
    ```
+
+   Then set `REPORTWRIGHT_VERSION` in `src/core/version.ts` to the same version. It is stamped into every report, and a unit test fails while the two differ.
 
 5. Run the full verification locally:
 
@@ -23,7 +25,7 @@ This is the checklist for publishing a version to npm. Publishing is irreversibl
    npm pack --dry-run   # review the file list and size
    ```
 
-   The tarball must contain only `dist/`, `README.md`, `CHANGELOG.md`, `LICENSE` and `package.json`.
+   The tarball must contain only `dist/` (including `index.*`, `playwright.*`, the shared `chunk-*`/`types-*` files, `cli.js` and `dashboard/`), `README.md`, `CHANGELOG.md`, `LICENSE` and `package.json`.
 
 6. Commit the version bump and changelog (`chore(release): v1.0.0`) and merge it to `master`.
 
@@ -61,6 +63,8 @@ This is the checklist for publishing a version to npm. Publishing is irreversibl
    ```bash
    npm install --save-dev reportwright@1.0.0
    node -e "import('reportwright').then((m) => console.log(Object.keys(m).length, 'exports'))"
+   node -e "import('reportwright/playwright').then((m) => console.log(typeof m.default))"
+   npx reportwright --version
    ```
 
 2. Add a new `## [Unreleased]` section to `CHANGELOG.md`.

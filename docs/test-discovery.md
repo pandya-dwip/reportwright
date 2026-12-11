@@ -108,7 +108,7 @@ Discovery uses the `discovery` block of the ReportWright configuration, plus the
 // playwright.config.ts
 reporter: [
   [
-    'reportwright',
+    'reportwright/playwright',
     {
       discovery: {
         scope: 'paths',

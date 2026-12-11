@@ -1,17 +1,5 @@
-export {
-  createPlaywrightReporter,
-  playwrightAdapter,
-  registerPlaywrightAdapter,
-  ReportWrightPlaywrightReporter,
-  ReportWrightPlaywrightReporter as default,
-  type PlaywrightExecutionSnapshot,
-} from './adapters/playwright/index.js';
-export type {
-  PlaywrightCollectionDiagnostic,
-  PlaywrightExecutionDataset,
-  PlaywrightGlobalError,
-  PlaywrightReporterOptions,
-} from './adapters/playwright/index.js';
+// Framework-independent API. The Playwright reporter lives in `reportwright/playwright`
+// (src/playwright.ts) so these declarations never reference @playwright/test.
 export {
   importPytestResults,
   pytestAdapter,

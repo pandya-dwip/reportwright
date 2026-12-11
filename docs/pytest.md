@@ -18,7 +18,7 @@ ReportWright never launches pytest. You run pytest as usual, then import its rep
 
 ## 1. Prerequisites
 
-- Node.js `>= 20` and the `reportwright` package. No Python package needs to be installed for ReportWright.
+- Node.js `>= 22` and the `reportwright` package (its root entry point; Playwright is not needed). No Python package needs to be installed for ReportWright.
 - pytest itself, for running your tests. The JUnit XML writer is built into pytest; no plugin is required. Tested with pytest 9.0 on Python 3.14.
 
 ## 2. Running pytest and producing JUnit XML

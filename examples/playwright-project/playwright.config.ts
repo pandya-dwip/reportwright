@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import type { PlaywrightReporterOptions } from 'reportwright';
+import type { PlaywrightReporterOptions } from 'reportwright/playwright';
 
 const reportWrightOptions: PlaywrightReporterOptions = {
   title: 'Example Storefront E2E Report',
@@ -31,5 +31,5 @@ export default defineConfig({
       use: { ...devices['Desktop Firefox'] },
     },
   ],
-  reporter: [['list'], ['reportwright', reportWrightOptions]],
+  reporter: [['list'], ['reportwright/playwright', reportWrightOptions]],
 });

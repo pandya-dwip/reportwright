@@ -8,7 +8,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type * as ReportWright from '../../src/index.js';
 import { parseReportDocument, type ReportDocument, type TestCase } from '../../src/index.js';
-import { DIST_CJS_PATH, REPO_ROOT } from '../helpers/sample-playwright-project.js';
+import {
+  DIST_CJS_PATH,
+  DIST_PLAYWRIGHT_CJS_PATH,
+  REPO_ROOT,
+} from '../helpers/sample-playwright-project.js';
 import { createTempProject, removeTempProject } from '../helpers/temp-project.js';
 
 const require = createRequire(import.meta.url);
@@ -35,7 +39,7 @@ export default {
   retries: 1,
   workers: 2,
   projects: [{ name: 'chromium', use: { browserName: 'chromium', headless: true } }],
-  reporter: [[${JSON.stringify(DIST_CJS_PATH)}, { title: 'Discovery sample' }]],
+  reporter: [[${JSON.stringify(DIST_PLAYWRIGHT_CJS_PATH)}, { title: 'Discovery sample' }]],
 };
 `,
   'tests/auth/login.spec.mjs': `import { test, expect } from '@playwright/test';

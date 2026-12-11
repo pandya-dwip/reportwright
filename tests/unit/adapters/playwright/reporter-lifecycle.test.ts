@@ -18,13 +18,15 @@ import { discoverTests } from '../../../../src/discovery/discover.js';
 import {
   ConfigValidationError,
   createAdapterRegistry,
+  parseReportDocument,
+  type ReportDocument,
+} from '../../../../src/index.js';
+import {
   createPlaywrightReporter as createReporter,
   playwrightAdapter,
   registerPlaywrightAdapter,
-  parseReportDocument,
   type PlaywrightExecutionDataset,
-  type ReportDocument,
-} from '../../../../src/index.js';
+} from '../../../../src/playwright.js';
 import { createTempProject, removeTempProject } from '../../../helpers/temp-project.js';
 
 // Real discovery by default; individual tests count calls or force a failure.

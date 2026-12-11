@@ -15,6 +15,7 @@ import { resolveConfig } from '../../core/config/resolve.js';
 import type { ReportWrightConfig, ReportWrightUserConfig } from '../../core/config/types.js';
 import type { ReportDataset } from '../../core/models/report-dataset.js';
 import { REPORTWRIGHT_VERSION } from '../../core/version.js';
+import { playwrightDiscoveryAdapter } from '../../discovery/adapters/playwright.js';
 import { discoverTests } from '../../discovery/discover.js';
 import { mergeDiscoveryResult } from '../../discovery/merge.js';
 import type { DiscoveryResult } from '../../discovery/types.js';
@@ -154,6 +155,10 @@ export class ReportWrightPlaywrightReporter implements Reporter {
           rootDir: this.collector.getRootDir() ?? this.configDir,
         },
         baseDir: this.configDir,
+        // Only Playwright tests can be executed by this run; other frameworks on request.
+        ...(this.config.discovery.frameworks === undefined
+          ? { discoveryAdapters: [playwrightDiscoveryAdapter] }
+          : {}),
       }).then(
         (result) => (this.discoveryResult = result),
         (error: unknown) => {

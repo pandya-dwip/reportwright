@@ -13,6 +13,7 @@ import type {
 import type { TestCase } from '../core/models/test-case.js';
 import type { TestSuite } from '../core/models/test-suite.js';
 import { playwrightDiscoveryAdapter } from './adapters/playwright.js';
+import { pytestDiscoveryAdapter } from './adapters/pytest.js';
 import { createGlobMatcher } from './glob.js';
 import { isInside, readSourceFile, scanDirectory, type ScannedFile } from './scanner.js';
 import type {
@@ -27,7 +28,13 @@ import type {
 /** Diagnostics kept per code; the rest are counted in `omittedDiagnostics`. */
 const DIAGNOSTICS_PER_CODE = 50;
 const READ_CONCURRENCY = 8;
-/** Extensions of languages that have no discovery adapter yet, reported once in aggregate. */
+/** Discovery adapters used when `discoveryAdapters` is not given. */
+export const BUILT_IN_DISCOVERY_ADAPTERS: readonly StaticDiscoveryAdapter[] = Object.freeze([
+  playwrightDiscoveryAdapter,
+  pytestDiscoveryAdapter,
+]);
+
+/** Extensions of languages no active adapter handled, reported once in aggregate. */
 const OTHER_LANGUAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   '.py': 'Python',
   '.java': 'Java',
@@ -172,7 +179,7 @@ function buildFileEntities(
         log.add({
           code: 'DUPLICATE_TEST_DEFINITION',
           severity: 'warning',
-          message: `Test "${fullTitle}" is declared more than once in this file (first at line ${String(firstLine)}); Playwright rejects duplicate titles.`,
+          message: `Test "${fullTitle}" is declared more than once in this file (first at line ${String(firstLine)}); the copies are told apart by their location.`,
           relativeFilePath,
           location: { filePath: relativeFilePath, ...test.location },
           adapterId: adapter.id,
@@ -232,7 +239,7 @@ export async function discoverTests(options: DiscoverTestsOptions = {}): Promise
   const baseDir = path.resolve(baseOption ?? process.cwd());
   const rootPath = path.resolve(baseDir, config.discovery.rootDir ?? '.');
   const { frameworks, languages, scope } = config.discovery;
-  const adapters = (discoveryAdapters ?? [playwrightDiscoveryAdapter]).filter(
+  const adapters = (discoveryAdapters ?? BUILT_IN_DISCOVERY_ADAPTERS).filter(
     (adapter) =>
       (frameworks === undefined || frameworks.includes(adapter.framework)) &&
       (languages === undefined ||
@@ -292,7 +299,7 @@ export async function discoverTests(options: DiscoverTestsOptions = {}): Promise
     log.add({
       code: 'UNSUPPORTED_LANGUAGE',
       severity: 'info',
-      message: `Found ${[...otherLanguages].map(([language, count]) => `${String(count)} ${language}`).join(', ')} file(s); static discovery currently supports Playwright JavaScript/TypeScript only.`,
+      message: `Found ${[...otherLanguages].map(([language, count]) => `${String(count)} ${language}`).join(', ')} file(s) that no active discovery adapter handles (active: ${adapters.map((adapter) => adapter.name).join(', ') || 'none'}).`,
     });
   }
 

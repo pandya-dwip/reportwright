@@ -208,7 +208,10 @@ describe('static discovery merged with a real Playwright run', () => {
     const { discoverTests } = (await import(
       pathToFileURL(DIST_CJS_PATH).href
     )) as typeof ReportWright;
-    const standalone = await discoverTests({ baseDir: path.join(workDir, 'tests') });
+    const standalone = await discoverTests({
+      baseDir: path.join(workDir, 'tests'),
+      discovery: { frameworks: ['playwright'] },
+    });
     const executed = new Map(report.dataset.testCases.map((testCase) => [testCase.id, testCase]));
     for (const testCase of standalone.testCases) {
       const merged = executed.get(testCase.id);

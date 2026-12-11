@@ -160,7 +160,7 @@ export function renderTestDetail(index: ReportIndex, route: Route): HTMLElement 
         ? emptyState(
             'Not executed',
             entry.discovered
-              ? 'This test exists in the source code, but this report has no execution result for it. It may have been left out by test selection (grep, projects, testMatch or testIgnore, .only elsewhere), or the run stopped before reaching it. It is not counted as passed, failed, or skipped.'
+              ? 'This test exists in the source code, but this report has no execution result for it. It may have been left out by test selection (for example a name, tag, or marker filter, an ignored path, or a project that was not selected), or the run stopped before reaching it. It is not counted as passed, failed, or skipped.'
               : 'This test case was part of the run but produced no result (for example, the run stopped before it started).',
           )
         : h('div', null, tabList, resultHost),

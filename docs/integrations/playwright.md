@@ -189,7 +189,7 @@ Open that `index.html` in any browser; no server is needed. See [Report Generati
 
 ## 13. Static Test Discovery
 
-With `discovery.enabled` (the default), the reporter also reads the test files under the discovery root, without executing them, and adds the tests that did not run to the report: tests filtered out by `grep`, `testIgnore` or `testMatch`, tests in projects that were not selected, and tests the run never reached. Only Playwright Test in JavaScript and TypeScript is discovered.
+With `discovery.enabled` (the default), the reporter also reads the test files under the discovery root, without executing them, and adds the tests that did not run to the report: tests filtered out by `grep`, `testIgnore` or `testMatch`, tests in projects that were not selected, and tests the run never reached. The reporter discovers only Playwright Test (JavaScript/TypeScript) files by default, because the run cannot execute other frameworks; set `discovery.frameworks: ['playwright', 'pytest']` to also list pytest tests (they then appear as not executed).
 
 - **Root:** `discovery.rootDir` resolved against the config directory, otherwise Playwright's `testDir`: the same root as the execution IDs, so a test that ran and its discovered declaration are one test case.
 - **Once, in parallel:** the scan starts in `onBegin` and is awaited before the report is generated. It runs only when report generation is enabled.

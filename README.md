@@ -2,7 +2,7 @@
 
 ReportWright is an open-source, Playwright-focused test reporting package designed to help QA engineers discover, explore, analyze, and understand their automated test suites through a modern static reporting dashboard.
 
-> **Development status:** pre-release. Playwright collection (M3), the offline HTML report (M4/M5), and static test discovery for Playwright JavaScript/TypeScript (M6) are implemented. Other framework adapters are planned.
+> **Development status:** pre-release. Playwright collection (M3), the offline HTML report (M4/M5), static test discovery (M6), and pytest support (M7) are implemented. Other framework adapters are planned.
 
 ![ReportWright report overview](./docs/images/report-overview.png)
 
@@ -12,8 +12,15 @@ ReportWright produces a self-contained HTML report from your test runs:
 
 - **Offline static report:** open `index.html` straight from disk or a CI artifact. No server, database, CDN, or network access is needed.
 - **Built for analysis:** pass rate and status breakdown, per-project results, full retry history with errors, steps, and attachments, failure grouping, and flaky-test detection.
-- **Tests that did not run:** static discovery reads your Playwright test files (without executing them) and lists the tests that were filtered out, ignored, or never reached, with a discovery coverage figure. Only Playwright Test in JavaScript/TypeScript is discovered today.
-- **Playwright-first, framework-independent core:** the generator works on a neutral data model, so other frameworks can plug in later.
+- **Tests that did not run:** static discovery reads your test files (without executing them) and lists the tests that were filtered out, ignored, or never reached, with a discovery coverage figure.
+- **Playwright-first, framework-independent core:** the generator works on a neutral data model, so other frameworks plug into the same report.
+
+| Framework  | Language               | Discovery | Execution results                                      |
+| :--------- | :--------------------- | :-------- | :----------------------------------------------------- |
+| Playwright | JavaScript, TypeScript | Static    | Collected live by the Playwright reporter              |
+| pytest     | Python                 | Static    | Imported from pytest's JUnit XML (`pytest --junitxml`) |
+
+Other frameworks (JUnit, NUnit/xUnit, PHPUnit, RSpec, Jest, Vitest) are not supported yet.
 
 ## Installation
 
@@ -71,13 +78,14 @@ Further reading:
 - [Playwright Integration Guide](./docs/integrations/playwright.md): reporter options, collected data, automatic generation.
 - [Report Generation](./docs/report-generation.md): validation, output structure, attachments, offline behaviour, API, limitations.
 - [Test Discovery](./docs/test-discovery.md): what is discovered, configuration, identity and merge rules, diagnostics, limitations.
+- [pytest Support](./docs/pytest.md): running pytest with JUnit XML, importing results, supported patterns, parametrized tests.
 - [Example Playwright project](./examples/playwright-project/playwright.config.ts)
 
 ## Planned Features
 
 - Static discovery for other languages and frameworks.
 - Cross-run history and flaky trends.
-- Additional framework adapters (`pytest`, `junit`, `nunit`/`xunit`, `phpunit`, `rspec`).
+- Additional framework adapters (`junit`, `nunit`/`xunit`, `phpunit`, `rspec`).
 
 ## Technology Stack
 
@@ -126,10 +134,11 @@ reportwright/
 │   │   └── utils/          # Shared core utilities (planned)
 │   ├── adapters/
 │   │   ├── playwright/     # Playwright reporter, collector, mappers, and adapter
+│   │   ├── pytest/         # pytest adapter: JUnit XML import
 │   │   └── registry/       # Explicit framework adapter registry
 │   ├── reporter/           # Reporter entry points (planned)
 │   ├── discovery/          # Static test discovery: scanner, engine, merge
-│   │   └── adapters/       # Discovery adapters (Playwright JS/TS)
+│   │   └── adapters/       # Discovery adapters (Playwright JS/TS, pytest)
 │   ├── generator/          # Validation, serialization, assets, and HTML report generation
 │   ├── dashboard/          # Report UI (bundled into dist/dashboard)
 │   │   ├── components/

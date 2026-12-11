@@ -16,6 +16,8 @@ function markDiscovered(executed: TestCase, discovered: TestCase): TestCase {
     ...(executed.sourceLocation === undefined && discovered.sourceLocation !== undefined
       ? { sourceLocation: discovered.sourceLocation }
       : {}),
+    // Formats without tags (such as JUnit XML) take the tags found in source.
+    ...(executed.tags.length === 0 && discovered.tags.length > 0 ? { tags: discovered.tags } : {}),
     discovery: {
       ...discovered.discovery,
       ...executed.discovery,

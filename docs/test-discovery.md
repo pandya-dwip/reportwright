@@ -2,18 +2,18 @@
 
 ReportWright can list the tests that exist in your source code, not only the tests that ran. It reads test files statically, builds an inventory of test cases and suites, and merges that inventory with the execution results, so the report shows which tests ran, which did not, and how much of the suite a run covered.
 
-> **Supported today:** static discovery of **Playwright Test** in **JavaScript and TypeScript** files. No other language or framework is discovered yet. Python, Java, C#, PHP, Ruby and Go files are counted as unsupported and reported in a single informational diagnostic.
+> **Supported today:** static discovery of **Playwright Test** in **JavaScript and TypeScript** files, and of **pytest** in **Python** files (see [pytest Support](pytest.md)). No other framework is discovered yet. Java, Kotlin, C#, PHP, Ruby and Go files are counted as unsupported and reported in a single informational diagnostic.
 
 ![Test Cases page with discovered, executed, and not-executed tests](images/report-test-discovery.png)
 
 ## 1. What independent test discovery means
 
-Discovery answers "which tests are declared in this project?" without running anything. ReportWright scans the discovery root, parses each candidate file into a syntax tree with [`@babel/parser`](https://babeljs.io/docs/babel-parser), and walks the tree for Playwright declarations such as `test(...)` and `test.describe(...)`.
+Discovery answers "which tests are declared in this project?" without running anything. ReportWright scans the discovery root, parses each candidate file into a syntax tree ([`@babel/parser`](https://babeljs.io/docs/babel-parser) for JavaScript/TypeScript, [`@lezer/python`](https://github.com/lezer-parser/python) for Python), and walks the tree for declarations such as Playwright's `test(...)` and `test.describe(...)` or pytest's `def test_*` and `class Test*`.
 
 It is independent in two ways:
 
 - It never imports, requires, evaluates or runs project files, test files or configuration files. Only file contents are read.
-- It does not depend on the Playwright runner. `discoverTests()` works without Playwright installed, and the Playwright reporter starts it in parallel with the run.
+- It does not depend on a test runner. `discoverTests()` works without Playwright or Python installed, and the Playwright reporter starts it in parallel with the run.
 
 ## 2. Difference between discovery and execution
 
@@ -37,10 +37,13 @@ A discovered test that did not run is **not** counted as passed, failed or skipp
 
 ## 3. Supported language and framework combinations
 
-| Framework       | Languages                               | Files                                                 | Status                                |
-| :-------------- | :-------------------------------------- | :---------------------------------------------------- | :------------------------------------ |
-| Playwright Test | TypeScript, JavaScript                  | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` (not `.d.ts`) | Supported                             |
-| Anything else   | Python, Java, Kotlin, C#, PHP, Ruby, Go | `.py .java .kt .cs .php .rb .go`                      | Not supported; counted as unsupported |
+| Framework       | Languages                       | Files                                                                   | Status                                     |
+| :-------------- | :------------------------------ | :---------------------------------------------------------------------- | :----------------------------------------- |
+| Playwright Test | TypeScript, JavaScript          | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` (not `.d.ts`)                   | Supported                                  |
+| pytest          | Python                          | `test_*.py`, `*_test.py` (other `.py` files are claimed but not parsed) | Supported; see [pytest Support](pytest.md) |
+| Anything else   | Java, Kotlin, C#, PHP, Ruby, Go | `.java .kt .cs .php .rb .go`                                            | Not supported; counted as unsupported      |
+
+**Which adapters run.** `discoverTests()` runs both adapters. The Playwright reporter runs only the Playwright adapter, because a Playwright run cannot execute pytest tests, and `importPytestResults()` runs only the pytest adapter. Set `discovery.frameworks` (for example `['playwright', 'pytest']`) to choose the adapters explicitly in all three.
 
 The adapter contract (§13) is language-neutral, so further adapters can be added later without changing the engine.
 
@@ -88,16 +91,16 @@ When such tests run, they still appear in the report from execution data, marked
 
 Discovery uses the `discovery` block of the ReportWright configuration, plus the global `exclude` list. Discovery is **on by default**.
 
-| Option                 | Default                                                                      | Description                                                                                                  |
-| :--------------------- | :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
-| `discovery.enabled`    | `true`                                                                       | Turns discovery off when `false`. The report is then the same as without discovery.                          |
-| `discovery.scope`      | `'workspace'`                                                                | `'workspace'`: every supported file under the root is inspected. `'paths'`: only files matching `testMatch`. |
-| `discovery.testMatch`  | `['**/*.spec.{ts,js,mts,mjs,cts,cjs}', '**/*.test.{ts,js,mts,mjs,cts,cjs}']` | Globs, relative to the root, used by `scope: 'paths'`.                                                       |
-| `discovery.exclude`    | `[]`                                                                         | Extra globs excluded from discovery only.                                                                    |
-| `discovery.rootDir`    | Playwright's `testDir` (reporter) or the working directory (API)             | Directory to scan. See §8.                                                                                   |
-| `discovery.languages`  | all                                                                          | Restricts discovery to adapters supporting these languages (`'typescript'`, `'javascript'`).                 |
-| `discovery.frameworks` | all                                                                          | Restricts discovery to adapters for these frameworks (`'playwright'`).                                       |
-| `exclude`              | see §9                                                                       | Global excludes, shared with reporting.                                                                      |
+| Option                 | Default                                                                                                      | Description                                                                                                  |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `discovery.enabled`    | `true`                                                                                                       | Turns discovery off when `false`. The report is then the same as without discovery.                          |
+| `discovery.scope`      | `'workspace'`                                                                                                | `'workspace'`: every supported file under the root is inspected. `'paths'`: only files matching `testMatch`. |
+| `discovery.testMatch`  | `['**/*.spec.{ts,js,mts,mjs,cts,cjs}', '**/*.test.{ts,js,mts,mjs,cts,cjs}', '**/test_*.py', '**/*_test.py']` | Globs, relative to the root, used by `scope: 'paths'`.                                                       |
+| `discovery.exclude`    | `[]`                                                                                                         | Extra globs excluded from discovery only.                                                                    |
+| `discovery.rootDir`    | Playwright's `testDir` (reporter) or the working directory (API)                                             | Directory to scan. See §8.                                                                                   |
+| `discovery.languages`  | all                                                                                                          | Restricts discovery to adapters supporting these languages (`'typescript'`, `'javascript'`).                 |
+| `discovery.frameworks` | all                                                                                                          | Restricts discovery to adapters for these frameworks (`'playwright'`).                                       |
+| `exclude`              | see §9                                                                                                       | Global excludes, shared with reporting.                                                                      |
 
 `'workspace'` is the default because Playwright's own `testMatch` can be anything; scanning every supported file finds tests in files with unusual names, and the pre-check in §5 keeps it cheap. Use `'paths'` with a precise `testMatch` to limit discovery to a known set of files.
 
@@ -130,7 +133,7 @@ reporter: [
 
 Files and directories are excluded when they match the global `exclude` list or `discovery.exclude`. The defaults skip:
 
-`node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`, `vendor`, `test-results`, `playwright-report` and `blob-report` (each as `**/<name>/**`).
+`node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`, `vendor`, `test-results`, `playwright-report`, `blob-report`, and the Python environments and caches `.venv`, `venv`, `site-packages`, `__pycache__`, `.tox`, `.nox` and `.pytest_cache` (each as `**/<name>/**`).
 
 In addition:
 
@@ -211,7 +214,7 @@ const result = await discoverTests({
 console.log(result.summary.testsDiscovered, result.testCases.length, result.diagnostics);
 ```
 
-- `discoverTests(options)` takes any `ReportWrightUserConfig` plus `baseDir` and `discoveryAdapters` (default: `[playwrightDiscoveryAdapter]`). It resolves to a `DiscoveryResult`: `testCases`, `suites`, `rootPath` (absolute), and the `DiscoveryRun` fields (`rootDir`, `scope`, `adapters`, `startedAt`, `durationMs`, `summary`, `diagnostics`, `omittedDiagnostics`). It does not throw for missing roots or bad files; those become diagnostics.
+- `discoverTests(options)` takes any `ReportWrightUserConfig` plus `baseDir` and `discoveryAdapters` (default: `[playwrightDiscoveryAdapter, pytestDiscoveryAdapter]`, filtered by `discovery.frameworks` and `discovery.languages`). It resolves to a `DiscoveryResult`: `testCases`, `suites`, `rootPath` (absolute), and the `DiscoveryRun` fields (`rootDir`, `scope`, `adapters`, `startedAt`, `durationMs`, `summary`, `diagnostics`, `omittedDiagnostics`). It does not throw for missing roots or bad files; those become diagnostics.
 - `mergeDiscoveryResult(dataset, result)` returns a new `ReportDataset` (§11) that can be passed to `generateReport()`.
 - `summary` counts: `filesScanned` (= `filesUnsupported + filesOutOfScope + filesSkipped + filesInspected`), `filesExcluded`, `directoriesExcluded`, `filesParsed`, `filesWithParseErrors`, `filesWithTests`, `testsDiscovered` and `suitesDiscovered`.
 - The Playwright reporter exposes `reporter.getDiscoveryResult()`, and `playwrightAdapter.capabilities.supportsDiscovery` is `true`, with `playwrightAdapter.discovery.discover()` delegating to `discoverTests`.
@@ -224,7 +227,7 @@ console.log(result.summary.testsDiscovered, result.testCases.length, result.diag
 - Files are read and parsed with a concurrency of 8; the parser is loaded lazily, only when discovery runs.
 - Files that cannot contain Playwright declarations are rejected by a text check before parsing.
 - Diagnostics are capped per code.
-- Measured on a synthetic project (Windows 11, Node 24): 3,403 files, of which 402 test files with 8,812 tests (one 1.6 MB generated file, one 25-level deep file, one oversized file) plus 3,000 other source files and 500 packages in an excluded `node_modules`, discovered in **about 0.4 s** with a heap of about 60 MB. See `tests/integration/discovery-performance.integration.test.ts`.
+- Measured on a synthetic project (Windows 11, Node 24, built package): 3,803 files, of which 402 Playwright test files with 8,812 tests (one 1.6 MB generated file, one 25-level deep file, one oversized file) and 200 pytest modules with 2,000 tests, plus 3,200 other source files, 500 packages in an excluded `node_modules` and 300 files in an excluded `.venv`. Discovery took **about 0.6 s** on the first run and 0.4 s on a repeat run; the pytest share was about 0.2 s. See `tests/integration/discovery-performance.integration.test.ts` (timings inside the test runner are higher and vary with machine load).
 
 ## 15. Security considerations
 
@@ -236,7 +239,7 @@ console.log(result.summary.testsDiscovered, result.testCases.length, result.diag
 
 ## 16. Known limitations
 
-- Only Playwright Test in JavaScript and TypeScript is discovered. There is no discovery for pytest, JUnit, NUnit, xUnit, PHPUnit, RSpec or other frameworks yet.
+- Only Playwright Test (JavaScript/TypeScript) and pytest (Python) are discovered. There is no discovery for JUnit, NUnit, xUnit, PHPUnit, RSpec, Jest, Vitest or other frameworks yet. pytest-specific limitations are listed in [pytest Support](pytest.md#5-static-discovery-behaviour-and-limitations).
 - Tests declared in loops, helper functions or with computed titles are not discovered (§6). They still appear when executed.
 - TypeScript path aliases (`paths` in `tsconfig.json`) and fixtures imported from packages are not resolved; tests using them produce `UNRESOLVED_TEST_IMPORT`.
 - Discovery does not apply Playwright's `testMatch`, `testIgnore`, `grep` or project filters: a test excluded by them is shown as **not executed**, which is the purpose of the feature. Narrow the inventory with `discovery.scope: 'paths'`, `discovery.testMatch` and `discovery.exclude`.

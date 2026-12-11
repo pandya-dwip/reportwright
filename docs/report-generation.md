@@ -189,7 +189,7 @@ console.log(result.summary.overallStatus, result.warnings.length);
 
 ## 10. Known limitations
 
-- **Single run:** each report covers one run. There is no history, trend analysis, or cross-run flaky detection.
+- **Single run:** each report covers one run. There is no history, trend analysis, or cross-run flaky detection. A Playwright run and a pytest run (see [pytest Support](pytest.md)) produce separate reports.
 - **Heuristic failure groups:** groups match errors with the same name and first message line. Matching errors are a shared symptom, not a proven shared root cause, and the report says so.
 - **Large reports:** all data is embedded in `index.html`. Tables paginate, and steps and attachment previews render on demand. Runs with tens of thousands of results produce a large HTML file; a 6,000-result report is about 7 MB.
 - **Saved theme:** browsers that block `localStorage` on `file://` don't remember the theme choice.

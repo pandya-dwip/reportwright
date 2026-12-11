@@ -12,6 +12,14 @@ export type {
   PlaywrightGlobalError,
   PlaywrightReporterOptions,
 } from './adapters/playwright/index.js';
+export {
+  importPytestResults,
+  pytestAdapter,
+  registerPytestAdapter,
+  type ImportPytestResultsOptions,
+  type PytestImportResult,
+  type PytestJUnitSnapshot,
+} from './adapters/pytest/index.js';
 export * from './generator/index.js';
 export * from './discovery/index.js';
 export {

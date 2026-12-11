@@ -163,24 +163,30 @@ describe('recursive file scanner', () => {
       'b.spec.js': SPEC('spec js'),
       'helpers/checks.ts': SPEC('non-conventional file'),
       'tests/test_api.py': 'def test_api(): pass',
+      'tests/helpers.py': 'def test_helper(): pass',
+      'spec/login_spec.rb': 'it "logs in" do; end',
     });
     const workspace = await discoverTests({ baseDir: root });
     expect(workspace.testCases.map((testCase) => testCase.title).sort()).toEqual([
       'non-conventional file',
       'spec js',
       'spec ts',
+      'test_api',
     ]);
+    // helpers.py is claimed by the pytest adapter but is not a test module, so it is not parsed.
     expect(workspace.diagnostics).toEqual([
       expect.objectContaining({ code: 'UNSUPPORTED_LANGUAGE', severity: 'info' }),
     ]);
-    expect(workspace.diagnostics[0]?.message).toContain('1 Python');
+    expect(workspace.diagnostics[0]?.message).toContain('1 Ruby');
+    expect(workspace.summary.filesUnsupported).toBe(1);
 
     const paths = await discoverTests({ baseDir: root, discovery: { scope: 'paths' } });
     expect(paths.testCases.map((testCase) => testCase.title).sort()).toEqual([
       'spec js',
       'spec ts',
+      'test_api',
     ]);
-    expect(paths.summary.filesOutOfScope).toBe(1);
+    expect(paths.summary.filesOutOfScope).toBe(2); // helpers/checks.ts, tests/helpers.py
 
     const tsOnly = await discoverTests({ baseDir: root, discovery: { languages: ['typescript'] } });
     expect(tsOnly.testCases.map((testCase) => testCase.title).sort()).toEqual([
@@ -188,7 +194,14 @@ describe('recursive file scanner', () => {
       'spec ts',
     ]);
 
-    const noAdapter = await discoverTests({ baseDir: root, discovery: { frameworks: ['pytest'] } });
+    const pytestOnly = await discoverTests({
+      baseDir: root,
+      discovery: { frameworks: ['pytest'] },
+    });
+    expect(pytestOnly.adapters.map((adapter) => adapter.id)).toEqual(['pytest']);
+    expect(pytestOnly.testCases.map((testCase) => testCase.title)).toEqual(['test_api']);
+
+    const noAdapter = await discoverTests({ baseDir: root, discovery: { frameworks: ['rspec'] } });
     expect(noAdapter.adapters).toEqual([]);
     expect(noAdapter.testCases).toEqual([]);
   });

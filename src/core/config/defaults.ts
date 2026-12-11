@@ -23,6 +23,14 @@ export const DEFAULT_EXCLUDES: readonly string[] = Object.freeze([
   '**/test-results/**',
   '**/playwright-report/**',
   '**/blob-report/**',
+  // Python environments and caches (pytest skips these too).
+  '**/.venv/**',
+  '**/venv/**',
+  '**/site-packages/**',
+  '**/__pycache__/**',
+  '**/.tox/**',
+  '**/.nox/**',
+  '**/.pytest_cache/**',
 ]);
 
 /**
@@ -55,6 +63,8 @@ export const DEFAULT_DISCOVERY_CONFIG: DiscoveryConfig = Object.freeze({
   testMatch: Object.freeze([
     '**/*.spec.{ts,js,mts,mjs,cts,cjs}',
     '**/*.test.{ts,js,mts,mjs,cts,cjs}',
+    '**/test_*.py',
+    '**/*_test.py',
   ]),
   exclude: Object.freeze([]),
 });

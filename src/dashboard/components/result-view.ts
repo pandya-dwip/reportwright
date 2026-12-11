@@ -9,7 +9,28 @@ import { errorView } from './error-view.js';
 import { stepsTree } from './steps.js';
 import { flakyBadge, keyValues, statusBadge } from './ui.js';
 
+interface Annotation {
+  readonly type: string;
+  readonly description?: string;
+}
+
+/** `metadata.annotations` written by adapters (Playwright annotations, pytest skip reasons and properties). */
+function annotationsOf(attempt: TestAttempt): Annotation[] {
+  const value = attempt.metadata?.annotations;
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is Annotation =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as Annotation).type === 'string' &&
+          ((item as Annotation).description === undefined ||
+            typeof (item as Annotation).description === 'string'),
+      )
+    : [];
+}
+
 function attemptDetail(index: ReportIndex, attempt: TestAttempt): HTMLElement {
+  const annotations = annotationsOf(attempt);
   const errors = attempt.errors ?? [];
   const steps = attempt.steps ?? [];
   const attachments = attempt.attachments ?? [];
@@ -27,6 +48,18 @@ function attemptDetail(index: ReportIndex, attempt: TestAttempt): HTMLElement {
       ['Started', formatDateTime(attempt.startedAt)],
       ['Worker', attempt.workerIndex !== undefined ? String(attempt.workerIndex) : undefined],
     ]),
+    annotations.length > 0
+      ? h(
+          'section',
+          { class: 'rw-section' },
+          h('h3', { class: 'rw-section-title' }, 'Annotations'),
+          keyValues(
+            annotations.map(
+              (annotation) => [annotation.type, annotation.description ?? '—'] as const,
+            ),
+          ),
+        )
+      : null,
     errors.length > 0
       ? h(
           'section',

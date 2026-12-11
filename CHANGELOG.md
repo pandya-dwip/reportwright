@@ -29,6 +29,9 @@ First stable release. The public API (every export of the package root, listed i
 
 ### Fixed
 
+- **Windows (8.3 short names), macOS (`/var` → `/private/var`), symlinked folders:** discovery did not skip the report output directory when its path named the same folder differently from the real path the scanner walks, so tests inside a previous report could be discovered. Excluded directories are now compared as real paths.
+- **`attachments.mode: 'link'`:** hrefs were computed from the attachment's real path but the report folder's given path, so the same kind of alias produced long detours such as `../../../../../../runneradmin/…`. Both sides now use the given paths. A file on another drive still cannot be linked; it now also records the warning `ATTACHMENT_LINK_UNAVAILABLE`.
+
 - **Security:** an `outputDir` that is a symbolic link or junction to the project, working or home directory (or one of their parents) is now refused. Previously only the literal path was checked, so a link could direct report files into a protected directory.
 - **Security / robustness:** a JUnit XML document nested thousands of levels deep crashed the import with a stack overflow. Nesting deeper than 256 levels is now reported as `JUNIT_MALFORMED_XML`.
 - **Performance:** importing JUnit XML written on a single line (pytest's default) took quadratic time: 40,000 test cases took about 9 s. Import is now linear (about 0.3 s), and file-existence checks are made once per path instead of once per test case.

@@ -157,6 +157,67 @@ describe('recursive file scanner', () => {
     expect(result.testCases).toHaveLength(1);
   });
 
+  it('skips the output directory when it is named through another path to the same folder', async () => {
+    // The walk uses real paths. The GitHub Windows runner's TEMP is an 8.3 short name
+    // (C:\Users\RUNNER~1, real path C:\Users\runneradmin); macOS's /var links to /private/var.
+    // A directory link reproduces that mismatch on every platform.
+    const root = project({
+      'tests/a.spec.ts': SPEC('a'),
+      'out/report/x.spec.js': SPEC('x'),
+      'reportwright-report/k.spec.js': SPEC('k'),
+    });
+    const alias = path.join(project({}), 'alias');
+    linkDirectory(root, alias);
+
+    for (const [rootDir, outputBase] of [
+      [root, alias],
+      [alias, root],
+      [alias, alias],
+    ] as const) {
+      const scan = await scanDirectory({
+        rootDir,
+        isExcluded: () => false,
+        excludedDirs: [path.join(outputBase, 'out', 'report')],
+      });
+      expect(scan.files.map((file) => file.relativeFilePath).sort()).toEqual([
+        'reportwright-report/k.spec.js',
+        'tests/a.spec.ts',
+      ]);
+    }
+    // discoverTests resolves outputDir (custom or the default reportwright-report) against baseDir.
+    const custom = await discoverTests({ baseDir: alias, outputDir: 'out/report' });
+    expect(custom.testCases.map((testCase) => testCase.title).sort()).toEqual(['a', 'k']);
+    const byDefault = await discoverTests({ baseDir: alias });
+    expect(byDefault.testCases.map((testCase) => testCase.title).sort()).toEqual(['a', 'x']);
+  });
+
+  it.runIf(process.platform === 'win32')(
+    'skips the output directory given with other separators or drive-letter case on Windows',
+    async () => {
+      const root = project({ 'tests/a.spec.ts': SPEC('a'), 'out/report/x.spec.js': SPEC('x') });
+      const flip = (p: string): string =>
+        p.replace(/^[a-z]:/i, (drive) =>
+          drive === drive.toUpperCase() ? drive.toLowerCase() : drive.toUpperCase(),
+        );
+      for (const excluded of [
+        flip(path.join(root, 'out', 'report')),
+        path.join(root, 'out', 'report').replaceAll('\\', '/'),
+        `${root}/out\\report`,
+        path.join(root, 'OUT', 'Report'),
+      ]) {
+        const scan = await scanDirectory({
+          rootDir: flip(root),
+          isExcluded: () => false,
+          excludedDirs: [excluded],
+        });
+        expect(
+          scan.files.map((file) => file.relativeFilePath),
+          excluded,
+        ).toEqual(['tests/a.spec.ts']);
+      }
+    },
+  );
+
   it('restricts the paths scope to testMatch and honours languages and frameworks', async () => {
     const root = project({
       'a.spec.ts': SPEC('spec ts'),

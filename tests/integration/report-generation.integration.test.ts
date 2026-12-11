@@ -13,6 +13,7 @@ import {
   type ReportDocument,
 } from '../../src/index.js';
 import { buildDataset, withResult } from '../fixtures/report-dataset.js';
+import { REPO_ROOT } from '../helpers/sample-playwright-project.js';
 
 const tempDirs: string[] = [];
 
@@ -331,6 +332,99 @@ describe('generateReport', () => {
       href: '../results/shot.png',
     });
     expect(result.warnings.map((warning) => warning.code)).toContain('ATTACHMENTS_LINKED');
+  });
+
+  describe('link mode hrefs', () => {
+    /** Generates a link-mode report for one attachment and returns its asset entry and warnings. */
+    async function linkReport(baseDir: string, filePath: string) {
+      const dataset = buildDataset({
+        tests: 1,
+        projects: ['p'],
+        attachments: [attachment('a', { type: 'screenshot', contentType: 'image/png', filePath })],
+      });
+      const result = await generateReport(dataset, { baseDir, attachments: { mode: 'link' } });
+      return {
+        result,
+        asset: readDocument(result.outputDir).assets.a,
+        codes: result.warnings.map((warning) => warning.code),
+      };
+    }
+
+    /** The href must be a relative URL that leads from the report folder to the same file. */
+    function expectHrefReaches(outputDir: string, href: string | undefined, file: string): void {
+      expect(href).toBeDefined();
+      expect(href).not.toMatch(/^[a-z][a-z0-9+.-]*:|^\/|\\/i); // no scheme, drive, root or backslash
+      const target = path.resolve(outputDir, ...(href ?? '').split('/').map(decodeURIComponent));
+      // The native realpath returns the canonical drive-letter case; the JS one keeps the input's.
+      expect(fs.realpathSync.native(target)).toBe(fs.realpathSync.native(file));
+    }
+
+    function writeFile(file: string): string {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, 'png');
+      return file;
+    }
+
+    it('stays relative when the report folder is reached through another name for the same folder', async () => {
+      // The GitHub Windows runner's TEMP is an 8.3 short name (C:\Users\RUNNER~1) whose real path
+      // is C:\Users\runneradmin; macOS's /var is a link to /private/var. A directory link gives the
+      // same situation on every platform: baseDir is an alias, realpath() is not.
+      const real = tempDir();
+      const alias = path.join(tempDir(), 'alias');
+      fs.symlinkSync(real, alias, process.platform === 'win32' ? 'junction' : 'dir');
+      const file = writeFile(path.join(alias, 'results', 'shot.png'));
+
+      const { result, asset } = await linkReport(alias, file);
+      expect(asset).toMatchObject({ status: 'linked', href: '../results/shot.png' });
+      expectHrefReaches(result.outputDir, asset?.href, file);
+
+      // An attachment path given by its real name still produces a link that works.
+      const viaReal = await linkReport(alias, path.join(real, 'results', 'shot.png'));
+      expect(viaReal.asset?.status).toBe('linked');
+      expectHrefReaches(viaReal.result.outputDir, viaReal.asset?.href, file);
+    });
+
+    it('percent-encodes spaces and special characters in each path segment', async () => {
+      const base = tempDir();
+      const file = writeFile(path.join(base, 'results dir', 'shot #1 (ä) 100% & co.png'));
+      const { result, asset } = await linkReport(base, file);
+      expect(asset).toMatchObject({
+        status: 'linked',
+        href: '../results%20dir/shot%20%231%20(%C3%A4)%20100%25%20%26%20co.png',
+      });
+      expectHrefReaches(result.outputDir, asset?.href, file);
+    });
+
+    it.runIf(process.platform === 'win32')(
+      'ignores drive-letter and separator differences on Windows',
+      async () => {
+        const base = tempDir();
+        const file = writeFile(path.join(base, 'results', 'shot.png'));
+        const flip = (p: string): string =>
+          p.replace(/^[a-z]:/i, (drive) =>
+            drive === drive.toUpperCase() ? drive.toLowerCase() : drive.toUpperCase(),
+          );
+        const { result, asset } = await linkReport(flip(base), file.replaceAll('\\', '/'));
+        expect(asset).toMatchObject({ status: 'linked', href: '../results/shot.png' });
+        expectHrefReaches(result.outputDir, asset?.href, file);
+      },
+    );
+
+    // Needs two volumes: true on Windows when the temp folder and the checkout are on different
+    // drives (the GitHub runner: C: and D:), so the attachment is a file of this repository.
+    const otherVolume =
+      path.parse(os.tmpdir()).root.toLowerCase() !== path.parse(REPO_ROOT).root.toLowerCase();
+    it.runIf(otherVolume)(
+      'marks a file on another drive as unavailable with a warning instead of a broken link',
+      async () => {
+        const file = path.join(REPO_ROOT, 'docs', 'images', 'report-overview.png');
+        const { asset, codes } = await linkReport(tempDir(), file);
+        expect(asset?.status).toBe('failed');
+        expect(asset?.href).toBeUndefined();
+        expect(asset?.message).toMatch(/different drive/);
+        expect(codes).toContain('ATTACHMENT_LINK_UNAVAILABLE');
+      },
+    );
   });
 
   it('refuses unsafe output and attachment directories', async () => {

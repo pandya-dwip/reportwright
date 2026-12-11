@@ -222,6 +222,8 @@ export async function processAttachments(
     const contentType = attachment.contentType;
     const body = bodies?.get(originalId);
     let sourcePath: string | undefined;
+    /** The source as given (resolved against baseDir, not real-pathed): what link mode points at. */
+    let linkTarget: string | undefined;
     let size: number;
 
     if (attachment.filePath !== undefined) {
@@ -234,6 +236,7 @@ export async function processAttachments(
         return { info: { status: 'failed', message: 'The attachment path is invalid.' } };
       }
       const resolved = path.resolve(baseDir, attachment.filePath);
+      linkTarget = resolved;
       try {
         sourcePath = await fs.realpath(resolved);
         const stats = await fs.stat(sourcePath);
@@ -300,9 +303,17 @@ export async function processAttachments(
     try {
       if (href === undefined) {
         if (config.mode === 'link' && sourcePath !== undefined && !active) {
-          href = toHref(outputDir, sourcePath);
+          // Both sides lexical, like the browser resolves the href from the report's own path.
+          // Mixing in the real path breaks when the two name the same folder differently
+          // (8.3 short names on Windows, symlinked ancestors such as macOS /var).
+          href = toHref(outputDir, linkTarget ?? sourcePath);
           status = 'linked';
           if (href === undefined) {
+            warn(
+              'ATTACHMENT_LINK_UNAVAILABLE',
+              `Attachment "${attachment.name}" is on a different drive than the report and cannot be linked by relative path. Use attachments.mode "copy" to include it.`,
+              location,
+            );
             return {
               info: {
                 status: 'failed',

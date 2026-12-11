@@ -90,23 +90,23 @@ The schema follows `MAJOR.MINOR.PATCH`, and the current version is `CURRENT_REPO
 
 `attachments.mode` controls how attachment files reach the report:
 
-| Mode             | Behaviour                                                                                                                                        |
-| :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `copy` (default) | Files and in-memory bodies are copied into `<outputDir>/<attachments.outputDir>/`. The report is self-contained and portable.                    |
-| `link`           | The report references the original files by relative path. Nothing is copied, so the report breaks if it is moved. Records `ATTACHMENTS_LINKED`. |
-| `inline`         | Not supported yet: it behaves like `copy` and records `ATTACHMENT_MODE_UNSUPPORTED`.                                                             |
-| `enabled: false` | Nothing is copied. Attachment metadata is still shown.                                                                                           |
+| Mode             | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `copy` (default) | Files and in-memory bodies are copied into `<outputDir>/<attachments.outputDir>/`. The report is self-contained and portable.                                                                                                                                                                                                                                                                                                                                                            |
+| `link`           | The report references the original files by relative path, computed from `outputDir` and the attachment path as given (not their real paths, so 8.3 short names, symlinked folders and drive-letter case cannot distort it). Nothing is copied, so the report breaks if it is moved. Records `ATTACHMENTS_LINKED`. A file on a different drive than the report cannot be reached by a relative path: it gets status `failed` and the warning `ATTACHMENT_LINK_UNAVAILABLE` (use `copy`). |
+| `inline`         | Not supported yet: it behaves like `copy` and records `ATTACHMENT_MODE_UNSUPPORTED`.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `enabled: false` | Nothing is copied. Attachment metadata is still shown.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 Every attachment gets an asset status that the report shows:
 
-| Status          | Meaning                                                                                     |
-| :-------------- | :------------------------------------------------------------------------------------------ |
-| `available`     | Copied into the report; previews and downloads work.                                        |
-| `linked`        | Referenced in place (`link` mode).                                                          |
-| `metadata-only` | No file to show: attachments are disabled, or the attachment had no path and no body.       |
-| `missing`       | The source file does not exist (`ATTACHMENT_FILE_MISSING`).                                 |
-| `too-large`     | The file is larger than `attachments.maxFileSizeBytes` (`ATTACHMENT_TOO_LARGE`).            |
-| `failed`        | The file could not be read or copied (`ATTACHMENT_READ_FAILED` / `ATTACHMENT_COPY_FAILED`). |
+| Status          | Meaning                                                                                                                                                              |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `available`     | Copied into the report; previews and downloads work.                                                                                                                 |
+| `linked`        | Referenced in place (`link` mode).                                                                                                                                   |
+| `metadata-only` | No file to show: attachments are disabled, or the attachment had no path and no body.                                                                                |
+| `missing`       | The source file does not exist (`ATTACHMENT_FILE_MISSING`).                                                                                                          |
+| `too-large`     | The file is larger than `attachments.maxFileSizeBytes` (`ATTACHMENT_TOO_LARGE`).                                                                                     |
+| `failed`        | The file could not be read or copied (`ATTACHMENT_READ_FAILED` / `ATTACHMENT_COPY_FAILED`), or, in `link` mode, is on another drive (`ATTACHMENT_LINK_UNAVAILABLE`). |
 
 **Safety rules**
 

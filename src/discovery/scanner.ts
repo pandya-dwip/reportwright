@@ -95,7 +95,12 @@ export async function scanDirectory(options: ScanOptions): Promise<ScanResult> {
     };
   }
 
-  const excludedDirs = options.excludedDirs.map((dir) => path.resolve(dir));
+  // The walk below runs on real paths, so excluded directories are compared as real paths too.
+  // A lexical path can name the same directory differently: a Windows 8.3 short name
+  // (C:\Users\RUNNER~1), a symlinked ancestor (macOS /var -> /private/var), or another case.
+  const excludedDirs = await Promise.all(
+    options.excludedDirs.map((dir) => fs.realpath(dir).catch(() => path.resolve(dir))),
+  );
   const pending: { absolute: string; relative: string }[] = [{ absolute: realRoot, relative: '' }];
 
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {

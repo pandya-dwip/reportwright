@@ -94,6 +94,39 @@ Open `reportwright-report/index.html` by double-clicking it, or with `open` (mac
 
 On each run ReportWright replaces the output directory, but only if it created that directory. It refuses to write into the project, working or home directory, or any of their parents.
 
+## Previewing reports locally
+
+The report works straight from disk, but you can also serve it over HTTP with the built-in preview server. It only serves files that already exist: it never runs tests and never changes the report.
+
+```bash
+npx playwright test          # or generate a pytest report as shown above
+npx reportwright preview
+```
+
+```text
+ReportWright Preview
+
+  Report: ./reportwright-report
+  Local:  http://127.0.0.1:41783/
+
+  Press Ctrl+C to stop.
+```
+
+Open the printed URL. Press **Ctrl+C** to stop the server and free the port.
+
+| Command                                   | Serves                                               |
+| :---------------------------------------- | :--------------------------------------------------- |
+| `npx reportwright preview`                | `./reportwright-report` on `http://127.0.0.1:41783/` |
+| `npx reportwright preview ./my-report`    | Another report folder (it must contain `index.html`) |
+| `npx reportwright preview --port 41800`   | Another port (1-65535)                               |
+| `npx reportwright preview --host 0.0.0.0` | All network interfaces (see below)                   |
+| `npx reportwright preview --help`         | Usage                                                |
+
+- **Port in use:** if `41783` is taken, the command stops with an error. It never picks another port or touches the other program; choose a free one with `--port`.
+- **Network access:** by default the server listens on `127.0.0.1`, so only your computer can open it. `--host 0.0.0.0` makes the report reachable by anyone on your network, without authentication, and the command prints a warning. Reports can contain test names, source file paths, logs and attachments, so use it only on networks you trust.
+- Only files inside the report folder are served, with no directory listings; links that point outside the folder are refused.
+- Requires Node.js 20 or later, like the rest of the package. Installed locally, the command is also available as `reportwright` in npm scripts.
+
 ## Documentation
 
 - [Playwright Integration Guide](./docs/integrations/playwright.md): reporter options, collected data, retries, attachments.

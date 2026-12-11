@@ -13,6 +13,7 @@ First stable release. The public API (every export of the package root, listed i
 - **Static test discovery** for Playwright (JavaScript/TypeScript) and pytest (Python): lists tests that exist in the code but did not run, with diagnostics for dynamic declarations, and a discovery coverage figure.
 - **Offline HTML report:** overview, test cases with search and filters, test detail with attempt history, steps and attachments, failures and flaky analysis, executions, attachments, and settings. Works over `file://` with a strict Content Security Policy and no network access.
 - **Framework-independent core:** data model, configuration resolution, stable cross-platform test IDs, status/duration/timestamp normalization, report schema versioning (`1.1.0`, reading `1.x`), and an explicit adapter registry.
+- **Local preview:** `npx reportwright preview [dir] [--port N] [--host H]` serves a generated report at `http://127.0.0.1:41783/` using only Node built-ins. It never runs tests or changes the report, refuses paths and links outside the report folder, stops with a clear error when the port is taken (no automatic fallback), and warns when bound to a non-loopback address.
 - `DEFAULT_EXCLUDES` is exported, as the documentation already described.
 - API reference (`docs/api.md`), CI workflow (Node 20, 22, 24 on Linux; Node 24 on Windows), and `npm run check:package`, which installs the packed tarball and checks ESM, CommonJS and TypeScript consumers.
 

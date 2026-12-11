@@ -17,6 +17,20 @@ const dashboard: Options = {
   silent: true,
 };
 
+/** `reportwright` command (package `bin`): ESM only, self-contained, no Playwright import. */
+const cli: Options = {
+  config: false,
+  entry: { cli: 'src/cli/index.ts' },
+  outDir: 'dist',
+  format: ['esm'],
+  platform: 'node',
+  target: 'node20',
+  sourcemap: true,
+  dts: false,
+  clean: false,
+  silent: true,
+};
+
 export default defineConfig({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
@@ -29,8 +43,9 @@ export default defineConfig({
   outDir: 'dist',
   target: 'node20',
   external: ['@playwright/test'],
-  // Built after the library so `clean` cannot remove it.
+  // Built after the library so `clean` cannot remove them.
   onSuccess: async () => {
     await build(dashboard);
+    await build(cli);
   },
 });

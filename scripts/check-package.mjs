@@ -96,6 +96,17 @@ export const Reporter: typeof ReportWright = ReportWright;
 
   run('ESM import', process.execPath, ['esm.mjs']);
   run('CJS require', process.execPath, ['cjs.cjs']);
+  // The `reportwright` command, through the bin link npm created (a .cmd shim on Windows).
+  const binVersion = npm(['exec', '--no', '--', 'reportwright', '--version'], work).trim();
+  const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  if (binVersion !== version) {
+    throw new Error(`reportwright --version printed "${binVersion}", expected "${version}"`);
+  }
+  const help = npm(['exec', '--no', '--', 'reportwright', 'preview', '--help'], work);
+  if (!help.includes('Usage: reportwright preview')) {
+    throw new Error('reportwright preview --help did not print usage');
+  }
+  console.log('ok  reportwright bin (--version, preview --help)');
   // pytest-only users: no Playwright installed. The declarations reference Playwright's
   // reporter types, so this works with skipLibCheck (the tsc --init default) only.
   tscCheck(

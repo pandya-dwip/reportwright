@@ -90,13 +90,15 @@ Discovery and execution are **separate capabilities joined by a deterministic id
 
 The stages are independent. `discoverTests()` can run without any test run. `generateReport()` accepts any valid dataset, including one built by hand. The Playwright reporter and `importPytestResults()` are the two compositions of these stages that ship with the package.
 
+After generation, `npx reportwright preview` can serve the finished folder over local HTTP (§8.7). It is optional, read-only, and not part of any of the three stages.
+
 ### Not supported
 
 - **Frameworks:** Jest, Vitest, Mocha, JUnit (Java), NUnit, xUnit, PHPUnit, RSpec, Go, and others. The `FrameworkId` and `TestLanguage` types list some of these names for autocomplete, but there are no adapters for them.
 - **pytest execution formats** other than JUnit XML (pytest's JSON plugins, result logs).
 - **Combined reports:** one report covers one execution of one framework. Discovery can list tests of both frameworks (`discovery.frameworks`), but Playwright and pytest results are not merged into one execution report.
 - **History:** no cross-run storage, trends, or cross-run flakiness.
-- **A CLI:** everything is driven through the reporter or the API.
+- **A CLI that runs tests or generates reports:** that is driven through the reporter or the API. The only command, `reportwright preview`, serves a report that already exists (§8.7).
 - **`attachments.mode: 'inline'`:** accepted by configuration validation, but the generator falls back to `copy` and records the warning `ATTACHMENT_MODE_UNSUPPORTED`.
 
 ---
@@ -196,6 +198,8 @@ core            -> (nothing outside core)
 discovery       -> core
 generator       -> core
 adapters/*      -> core, discovery, generator, registry
+preview         -> generator/template.ts (CSP), discovery/scanner.ts (isInside)
+cli             -> preview, core/version.ts
 dashboard       -> core (types), generator/summary.ts and generator/types.ts (types)
 src/index.ts    -> all public modules
 ```
@@ -224,6 +228,8 @@ src/
 ├── discovery/               Scanner, glob matcher, engine, merge, discovery adapters
 │   └── adapters/            playwright.ts (Babel), pytest.ts (Lezer)
 ├── generator/               Validation, serialization, attachments, summary, HTML template
+├── preview/server.ts        Static HTTP server for a finished report (node:http only)
+├── cli/                     The `reportwright` command (package bin): index.ts, main.ts, preview.ts
 └── dashboard/               Browser UI (own tsconfig, built as an IIFE bundle)
     ├── components/          Reusable view pieces (badges, cards, charts, steps, errors, attachments)
     ├── pages/               One module per route
@@ -242,20 +248,22 @@ docs/                        User guides, architecture notes, API reference, rel
 
 ### Directory responsibilities
 
-| Directory                  | Responsibility                   | Belongs here                                                            | Does not belong here                                               | Depends on                                        |
-| :------------------------- | :------------------------------- | :---------------------------------------------------------------------- | :----------------------------------------------------------------- | :------------------------------------------------ |
-| `src/core/models`          | The data contract.               | Interfaces and type aliases, documented field by field.                 | Runtime code, framework-specific fields (use `metadata`).          | Nothing.                                          |
-| `src/core/config`          | Configuration.                   | Option types, defaults, validation, merge rules.                        | Framework behaviour based on options (that lives in the consumer). | `core/models` types.                              |
-| `src/core/identity`        | Identity.                        | Pure functions; any change changes every ID and needs a major version.  | Framework-specific title rules.                                    | `node:crypto`.                                    |
-| `src/core/normalization`   | Value normalization.             | Framework-neutral maps; adapters pass overrides.                        | Framework knowledge beyond common synonyms.                        | Models.                                           |
-| `src/core/schema`          | Report schema version.           | The version constant and compatibility check.                           | Validation logic (that is in the generator).                       | Models.                                           |
-| `src/core/adapters`        | Adapter contracts.               | Types only.                                                             | Implementations.                                                   | Config, models.                                   |
-| `src/adapters/<framework>` | One framework's execution side.  | Mapping from framework output to the core model; framework diagnostics. | Generic report logic, dashboard code.                              | Core, discovery, generator.                       |
-| `src/adapters/registry`    | Optional adapter container.      | Registration, lookup, capability filtering.                             | Pipeline orchestration.                                            | Core contracts.                                   |
-| `src/discovery`            | Framework-independent discovery. | Scanning, exclusion, engine, merge.                                     | Language parsing (adapters do that).                               | Core.                                             |
-| `src/discovery/adapters`   | One parser per framework.        | Turning one file into a declaration tree.                               | File I/O beyond `context.readFile`, ID construction.               | Parser libraries (loaded lazily).                 |
-| `src/generator`            | Report generation.               | Validation, serialization, attachment I/O, summary metrics, HTML shell. | Framework knowledge.                                               | Core.                                             |
-| `src/dashboard`            | Report UI.                       | Rendering the `ReportDocument`.                                         | Node.js APIs; anything requiring a server.                         | Core and generator types; `generator/summary.ts`. |
+| Directory                  | Responsibility                   | Belongs here                                                            | Does not belong here                                                     | Depends on                                                                                  |
+| :------------------------- | :------------------------------- | :---------------------------------------------------------------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| `src/core/models`          | The data contract.               | Interfaces and type aliases, documented field by field.                 | Runtime code, framework-specific fields (use `metadata`).                | Nothing.                                                                                    |
+| `src/core/config`          | Configuration.                   | Option types, defaults, validation, merge rules.                        | Framework behaviour based on options (that lives in the consumer).       | `core/models` types.                                                                        |
+| `src/core/identity`        | Identity.                        | Pure functions; any change changes every ID and needs a major version.  | Framework-specific title rules.                                          | `node:crypto`.                                                                              |
+| `src/core/normalization`   | Value normalization.             | Framework-neutral maps; adapters pass overrides.                        | Framework knowledge beyond common synonyms.                              | Models.                                                                                     |
+| `src/core/schema`          | Report schema version.           | The version constant and compatibility check.                           | Validation logic (that is in the generator).                             | Models.                                                                                     |
+| `src/core/adapters`        | Adapter contracts.               | Types only.                                                             | Implementations.                                                         | Config, models.                                                                             |
+| `src/adapters/<framework>` | One framework's execution side.  | Mapping from framework output to the core model; framework diagnostics. | Generic report logic, dashboard code.                                    | Core, discovery, generator.                                                                 |
+| `src/adapters/registry`    | Optional adapter container.      | Registration, lookup, capability filtering.                             | Pipeline orchestration.                                                  | Core contracts.                                                                             |
+| `src/discovery`            | Framework-independent discovery. | Scanning, exclusion, engine, merge.                                     | Language parsing (adapters do that).                                     | Core.                                                                                       |
+| `src/discovery/adapters`   | One parser per framework.        | Turning one file into a declaration tree.                               | File I/O beyond `context.readFile`, ID construction.                     | Parser libraries (loaded lazily).                                                           |
+| `src/generator`            | Report generation.               | Validation, serialization, attachment I/O, summary metrics, HTML shell. | Framework knowledge.                                                     | Core.                                                                                       |
+| `src/dashboard`            | Report UI.                       | Rendering the `ReportDocument`.                                         | Node.js APIs; anything requiring a server.                               | Core and generator types; `generator/summary.ts`.                                           |
+| `src/preview`              | Serving a finished report.       | Request-path resolution, MIME types, HTTP responses, binding the port.  | Generating, modifying, or validating report content.                     | `node:http`, `node:fs`; `generator/template.ts` (CSP), `discovery/scanner.ts` (`isInside`). |
+| `src/cli`                  | The command line.                | Argument parsing, terminal output, exit codes, signal handling.         | Logic another entry point could need (put it in a module the CLI calls). | `src/preview`, `core/version.ts`. Never `src/index.ts` or Playwright.                       |
 
 ---
 
@@ -718,6 +726,25 @@ reportwright-report/
 └── .reportwright         (marker)
 ```
 
+### 8.7 Local preview server
+
+`npx reportwright preview [dir] [--port N] [--host H]` serves a finished report folder over HTTP. It is a separate, read-only step after generation: it never runs tests, never regenerates or writes files, and does not need the test project (only the report folder).
+
+| Piece                                            | Role                                                                                                                                                                 |
+| :----------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/cli/index.ts`](src/cli/index.ts)           | Bin entry (`#!/usr/bin/env node`), built to `dist/cli.js` (ESM only). Sets `process.exitCode` from `runCli`.                                                         |
+| [`src/cli/main.ts`](src/cli/main.ts)             | Command dispatch, `--help`, `--version`, usage errors (exit 2). SIGINT/SIGTERM handlers are registered with `once`, so a second Ctrl+C ends the process immediately. |
+| [`src/cli/preview.ts`](src/cli/preview.ts)       | `node:util` `parseArgs` (strict; duplicates, extra positionals, unknown options rejected), port and host validation, terminal output, network-exposure warning.      |
+| [`src/preview/server.ts`](src/preview/server.ts) | `resolveReportRoot`, `resolveRequestPath`, MIME map, `startPreviewServer` (`node:http`, no framework).                                                               |
+
+Defaults: directory `./reportwright-report` (relative to the working directory), host `127.0.0.1`, port `41783`. Exit codes: 0 after a clean stop or `--help`, 1 for runtime errors (missing report, port in use), 2 for usage errors.
+
+**Lifecycle.** Parse arguments, then real-path the report folder and require a regular `index.html` inside it, then bind with `listen({ exclusive: true })`, and only then print the URL. A bind failure (`EADDRINUSE`, `EACCES`, `EADDRNOTAVAIL`) becomes a message suggesting `--port`; the server never retries another port and never touches the process holding it. On SIGINT/SIGTERM it calls `server.close()` and `closeAllConnections()`, so keep-alive connections cannot hold the port, and the process ends naturally with exit code 0. Unexpected errors are not caught: they print a stack trace and exit 1. Errors while serving a single request are logged to stderr and answered with a 500.
+
+**Request resolution.** Only `GET` and `HEAD` (others: 405). The query string is ignored; dashboard routes live in the URL hash, which browsers never send, so a refresh or direct link always requests `/`. `/` maps to `index.html`; no other directory is served or listed. Each path segment is percent-decoded on its own. Malformed escapes, NUL, encoded or literal `/` and `\`, `:` (Windows drives and alternate data streams), `.` and `..` are rejected with 400 before the file system is touched; names starting with a dot (such as the `.reportwright` marker) are 404. The joined path must be inside the root lexically, and then **its `realpath` must be inside the root's `realpath`**, so a symbolic link or junction inside the report cannot expose files outside it, and Windows case-insensitivity and separators are handled by the OS rather than by string checks. Link-mode attachment hrefs that point outside the report (`../...`) therefore do not load when previewed (the browser normalizes them to a path inside the report, which is 404); they still work from `file://`.
+
+**Responses.** Content types from a fixed extension map (unknown: `application/octet-stream`), with `X-Content-Type-Options: nosniff`. `index.html` is sent with the report's CSP as a header; every other response gets the same policy plus `sandbox`, so an attachment opened directly can never run script in the preview origin. Error bodies are plain text and name the request path, never a path on disk. `Cache-Control: no-cache` so a regenerated report shows up on refresh.
+
 ---
 
 ## 9. Dashboard architecture
@@ -908,7 +935,7 @@ tsup builds `dist/index.js` (ESM) and `dist/index.cjs` (CJS) from the same sourc
 
 ### 11.4 Package contents
 
-`files` limits the tarball to `dist/`, `README.md`, `CHANGELOG.md`, `LICENSE` (plus `package.json`): about 390 KB packed, 1.7 MB unpacked, of which about 1 MB is source maps with embedded sources. `prepack` runs a clean build, so `npm pack` and `npm publish` always ship fresh output.
+`bin` maps `reportwright` to `dist/cli.js` (npm creates the `.cmd` shim on Windows; tsup marks the file executable). The CLI bundle includes the preview server and imports only Node built-ins, so it never loads Playwright, Babel or Lezer, and it works for pytest-only installs. `files` limits the tarball to `dist/`, `README.md`, `CHANGELOG.md`, `LICENSE` (plus `package.json`): about 390 KB packed, 1.7 MB unpacked, of which about 1 MB is source maps with embedded sources. `prepack` runs a clean build, so `npm pack` and `npm publish` always ship fresh output.
 
 ---
 
@@ -928,6 +955,9 @@ ReportWright processes untrusted input on three fronts: **source files** (possib
 | Script in attachments            | Active content (HTML, SVG, XML, JS) stored as `.txt` and never linked in place.                                                                                                                                                       | `assets.ts`                                     |
 | XSS via test data                | Data embedded with `escapeJsonForHtml` in a JSON script block; title HTML-escaped; dashboard renders text nodes only, filters URL attributes, drops string event and style attributes.                                                | `serialize.ts`, `template.ts`, `dom.ts`         |
 | Remote content and exfiltration  | CSP: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`, plus `referrer: no-referrer`.   | `template.ts`                                   |
+| Preview server path escape       | Per-segment decoding; malformed, NUL, separator, `:`, `.`/`..` segments refused; dot-files hidden; lexical and real-path containment; no directory listing; GET/HEAD only.                                                            | `preview/server.ts`                             |
+| Preview network exposure         | Binds `127.0.0.1` by default; any other host must be given explicitly and prints an exposure warning; no port fallback.                                                                                                               | `cli/preview.ts`                                |
+| Script via previewed files       | CSP header on every response; `sandbox` on everything except `index.html`; `nosniff`; fixed MIME map.                                                                                                                                 | `preview/server.ts`                             |
 | Large reports                    | Paginated and capped lists, lazy details, preview budget (64 KiB per attachment, 8 MiB total).                                                                                                                                        | Dashboard, `assets.ts`                          |
 
 Known non-protections: there is no size limit on JUnit XML input (the file is read into memory whole), and reports contain absolute paths of test files (`TestCase.filePath`) from the machine that produced them.
@@ -945,9 +975,11 @@ All tests use Vitest ([`vitest.config.ts`](vitest.config.ts): Node environment, 
 | Real pytest                  | `tests/integration/pytest.integration.test.ts`                                                              | Runs real pytest (`RW_PYTHON`, else `python`, else `python3`), imports `xunit1` and `xunit2` reports, checks every outcome, identity matching including parametrized and nested tests, and the rendered report. Skipped when pytest is not installed.                                                                   |
 | Discovery against a real run | `tests/integration/discovery.integration.test.ts`                                                           | Discovery merged with a real Playwright run; identity agreement; diagnostics; dashboard filters.                                                                                                                                                                                                                        |
 | Browser over `file://`       | `tests/integration/report-ui.integration.test.ts`                                                           | Chromium opens the generated report from disk: navigation, search and filters, attempt history, steps, attachment previews, failure groups, theme, small screens, **no network requests and no console errors**, malicious titles rendered inert, large-report responsiveness.                                          |
+| Preview server and CLI       | `tests/unit/cli/preview-args.test.ts`, `tests/integration/preview.integration.test.ts`                      | Argument parsing and errors, HTTP responses and content types, `HEAD`, 404/405, traversal (plain, encoded, backslash, malformed, NUL, junction outside the root), port in use, clean stop and port release.                                                                                                             |
+| Preview in a browser         | `tests/integration/preview-browser.integration.test.ts`                                                     | Runs the **built** `dist/cli.js` as a child process on a report whose project was deleted; Chromium navigates, filters, refreshes, opens attachments; no failed requests or console errors; SIGTERM exits 0 and frees the port (POSIX only: Windows has no catchable SIGTERM).                                          |
 | Generation and security      | `tests/integration/report-generation.integration.test.ts`                                                   | Output structure, invalid datasets write nothing, embedded data cannot break out, attachment outcomes, link mode, unsafe and symlinked output directories, marker-based cleaning, 6,000-result performance.                                                                                                             |
 | Performance                  | `discovery-performance.integration.test.ts`, the large tests above, XML linear-time test in `junit.test.ts` | Thousands of discovered files (first and second run timings), 6,000-result generation, 40,000-testcase single-line XML, large dashboard. Bounds are generous to tolerate slow CI.                                                                                                                                       |
-| Package consumers            | `scripts/check-package.mjs` (`npm run check:package`)                                                       | Installs the packed tarball into a temporary project: ESM, CJS, TypeScript `nodenext`/`node16`/`bundler`, and a project without Playwright.                                                                                                                                                                             |
+| Package consumers            | `scripts/check-package.mjs` (`npm run check:package`)                                                       | Installs the packed tarball into a temporary project: ESM, CJS, the `reportwright` bin, TypeScript `nodenext`/`node16`/`bundler`, and a project without Playwright.                                                                                                                                                     |
 
 Security fixes are expected to come with a test that fails without the fix (examples: symlinked `outputDir`, XML nesting depth, malicious titles, attachment path escapes).
 
@@ -971,15 +1003,15 @@ npm run check:package             # consumer checks against the packed tarball
 
 ## 14. Build and release process
 
-| Command                                 | Output                                                                                                                                                                                       |
-| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`                         | `dist/index.js`, `dist/index.cjs`, `dist/index.d.ts`, `dist/index.d.cts`, source maps, `dist/dashboard/report.js` and `report.css` (built in tsup's `onSuccess` so `clean` cannot remove it) |
-| `npm run dev`                           | The same, in watch mode                                                                                                                                                                      |
-| `npm run typecheck`                     | `tsc --noEmit` for library and tests, then for the dashboard with its DOM tsconfig                                                                                                           |
-| `npm run lint` / `npm run format:check` | ESLint (strict type-checked) and Prettier                                                                                                                                                    |
-| `npm run clean`                         | Removes `dist/`                                                                                                                                                                              |
-| `npm pack --dry-run`                    | Lists the tarball; `prepack` cleans and rebuilds first                                                                                                                                       |
-| `npm run check:package`                 | Consumer checks (§13)                                                                                                                                                                        |
+| Command                                 | Output                                                                                                                                                                                                                         |
+| :-------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                         | `dist/index.js`, `dist/index.cjs`, `dist/index.d.ts`, `dist/index.d.cts`, source maps, `dist/dashboard/report.js` and `report.css`, and the CLI `dist/cli.js` (both built in tsup's `onSuccess` so `clean` cannot remove them) |
+| `npm run dev`                           | The same, in watch mode                                                                                                                                                                                                        |
+| `npm run typecheck`                     | `tsc --noEmit` for library and tests, then for the dashboard with its DOM tsconfig                                                                                                                                             |
+| `npm run lint` / `npm run format:check` | ESLint (strict type-checked) and Prettier                                                                                                                                                                                      |
+| `npm run clean`                         | Removes `dist/`                                                                                                                                                                                                                |
+| `npm pack --dry-run`                    | Lists the tarball; `prepack` cleans and rebuilds first                                                                                                                                                                         |
+| `npm run check:package`                 | Consumer checks (§13)                                                                                                                                                                                                          |
 
 **Versioning.** Semantic Versioning applies to the root exports and to report schema `1.x` from v1.0.0. The package version appears in two places: `package.json` and `REPORTWRIGHT_VERSION` in [`src/core/version.ts`](src/core/version.ts), which is stamped into every report. A unit test fails when they differ, so `npm version` must be followed by updating `version.ts`. The report schema version (`CURRENT_REPORT_SCHEMA_VERSION`) is versioned independently of the package.
 

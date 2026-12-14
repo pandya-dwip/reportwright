@@ -1,6 +1,6 @@
 {
   "name": "reportwright",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Offline HTML test reports and suite exploration for Playwright and pytest, with static test discovery.",
   "license": "MIT",
   "author": "ReportWright Contributors",

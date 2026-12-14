@@ -49,7 +49,7 @@ The report document is plain JSON:
   "schemaVersion": "1.1.0",
   "generator": {
     "name": "reportwright",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "generatedAt": "2026-12-10T10:00:00.000Z",
   },
   "settings": { "title": "…", "theme": "light", "includePassedTests": true },

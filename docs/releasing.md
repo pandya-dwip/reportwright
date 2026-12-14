@@ -4,9 +4,9 @@ This is the checklist for publishing a version to npm. Publishing is irreversibl
 
 ## 1. Before the release
 
-1. CI is green on `master` for every job in `.github/workflows/ci.yml` (Node 22 and 24 on Ubuntu and Windows, Node 26 on Ubuntu). Use Node.js 22 or later locally; `engines` is `>=22`.
+1. CI is green on `master` for every job in `.github/workflows/ci.yml` (Node 22 and 24 on Ubuntu and Windows, Node 26 on Ubuntu, and `playwright-minimum` with `@playwright/test` 1.40.0). Use Node.js 22 or later locally; `engines` is `>=22`.
 2. `npm audit --omit=dev` reports no vulnerabilities. Review `npm audit` (development dependencies) and record any accepted risk in the release notes.
-3. `CHANGELOG.md`: move the entries under the new version, set the date, and add the compare link.
+3. `CHANGELOG.md`: move the entries from `[Unreleased]` under the new version, set the date, leave an empty `[Unreleased]` section above it, and update the link references at the end of the file.
 4. Update the version without creating a tag yet:
 
    ```bash
@@ -66,8 +66,6 @@ This is the checklist for publishing a version to npm. Publishing is irreversibl
    node -e "import('reportwright/playwright').then((m) => console.log(typeof m.default))"
    npx reportwright --version
    ```
-
-2. Add a new `## [Unreleased]` section to `CHANGELOG.md`.
 
 ## Mistakes
 

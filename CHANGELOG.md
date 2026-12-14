@@ -2,11 +2,13 @@
 
 All notable changes to ReportWright are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/) from v1.0.0.
 
-## [1.0.0] - Unreleased
+## [Unreleased]
+
+## [1.0.0] - 2026-12-14
 
 First stable release, and the first published to npm. Semantic Versioning covers the package root `reportwright` and the Playwright entry point `reportwright/playwright` (every export of both, listed in [docs/api.md](docs/api.md)), the `reportwright` command-line interface (commands, options and exit codes), and report schema `1.x`.
 
-Versions 0.x were development builds and were never published. Builds from that period exported the Playwright reporter from the package root and supported Node.js 20; see [Development builds (0.x)](docs/api.md#development-builds-0x).
+Versions 0.x were development builds and were never published to npm. Builds from that period exported the Playwright reporter from the package root and supported Node.js 20; see [Development builds (0.x)](docs/api.md#development-builds-0x).
 
 ### Added
 
@@ -35,3 +37,6 @@ Versions 0.x were development builds and were never published. Builds from that 
 - **Security / robustness:** a JUnit XML document nested thousands of levels deep crashed the import with a stack overflow. Nesting deeper than 256 levels is now reported as `JUNIT_MALFORMED_XML`.
 - **Performance:** importing JUnit XML written on a single line (pytest's default) took quadratic time: 40,000 test cases took about 9 s. Import is now linear (about 0.3 s), and file-existence checks are made once per path instead of once per test case.
 - Failure signatures longer than 300 characters ended in a garbled `â€¦` instead of `…`.
+
+[Unreleased]: https://github.com/pandya-dwip/reportwright/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/pandya-dwip/reportwright/releases/tag/v1.0.0

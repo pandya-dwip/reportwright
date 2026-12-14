@@ -6,6 +6,7 @@ import type {
   TestCase as PwTestCase,
   TestResult as PwTestResult,
   TestStep as PwTestStep,
+  WorkerInfo,
 } from '@playwright/test/reporter';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -404,14 +405,10 @@ describe('ReportWrightPlaywrightReporter lifecycle & adapter integration', () =>
     reporter.onTestEnd(skippedTest, apiSkipped);
 
     // Global error via onError
+    const workerInfo: WorkerInfo = { config, project: chromium, parallelIndex: 0, workerIndex: 0 };
     reporter.onError(
       { message: 'Unhandled worker exception', stack: 'Error: Unhandled worker exception' },
-      {
-        config,
-        project: chromium,
-        parallelIndex: 0,
-        workerIndex: 0,
-      },
+      workerInfo,
     );
 
     await reporter.onEnd({

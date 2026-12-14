@@ -1,5 +1,5 @@
 import os from 'node:os';
-import type { FullConfig, FullProject, FullResult } from '@playwright/test/reporter';
+import type { FullConfig, FullResult } from '@playwright/test/reporter';
 
 import type { ReportWrightConfig } from '../../../core/config/types.js';
 import type {
@@ -13,13 +13,18 @@ import type {
 import type { TestExecution } from '../../../core/models/test-execution.js';
 import { normalizeDurationMs } from '../../../core/normalization/duration.js';
 import { normalizeTimestamp } from '../../../core/normalization/timestamp.js';
+import {
+  activeProjects as selectedProjects,
+  configTags,
+  type PlaywrightProject,
+} from '../compat.js';
 
 /**
  * Extracts explicit browser metadata from a Playwright `FullProject` without
  * guessing or inferring browser names from `project.name`.
  */
 export function extractBrowserInfoFromProject(
-  project: FullProject | undefined,
+  project: PlaywrightProject | undefined,
 ): BrowserInfo | undefined {
   if (project === undefined) {
     return undefined;
@@ -91,7 +96,7 @@ export function collectEnvironmentInfo(): EnvironmentInfo | undefined {
   };
 }
 
-function deduplicateBrowsers(projects: readonly FullProject[]): readonly BrowserInfo[] {
+function deduplicateBrowsers(projects: readonly PlaywrightProject[]): readonly BrowserInfo[] {
   const seen = new Map<string, BrowserInfo>();
   for (const project of projects) {
     const info = extractBrowserInfoFromProject(project);
@@ -122,12 +127,7 @@ export interface BuildExecutionParams {
 export function buildPlaywrightExecution(params: BuildExecutionParams): TestExecution {
   const { executionId, reportConfig, pwConfig, fullResult, resultIds, totalTests } = params;
 
-  const activeProjects =
-    pwConfig !== undefined
-      ? pwConfig.filteredProjects.length > 0
-        ? pwConfig.filteredProjects
-        : pwConfig.projects
-      : [];
+  const activeProjects = pwConfig !== undefined ? selectedProjects(pwConfig) : [];
 
   const projectNames = activeProjects
     .map((project) => project.name)
@@ -179,7 +179,7 @@ export function buildPlaywrightExecution(params: BuildExecutionParams): TestExec
                 },
               }
             : {}),
-          ...(pwConfig.tags.length > 0 ? { tags: [...pwConfig.tags] } : {}),
+          ...(configTags(pwConfig).length > 0 ? { tags: [...configTags(pwConfig)] } : {}),
           metadata: {
             fullyParallel: pwConfig.fullyParallel,
             totalDiscoveredTests: totalTests,

@@ -8,7 +8,6 @@ import type {
   TestError,
   TestResult,
   TestStep,
-  WorkerInfo,
 } from '@playwright/test/reporter';
 
 import { resolveConfig } from '../../core/config/resolve.js';
@@ -24,6 +23,7 @@ import type { GenerateReportResult } from '../../generator/types.js';
 import { registerPlaywrightAdapter } from './adapter.js';
 import { PlaywrightCollector } from './collector.js';
 import type { PlaywrightExecutionDataset, PlaywrightReporterOptions } from './types.js';
+import type { PlaywrightErrorWorkerInfo } from './compat.js';
 
 function extractUserConfig(options: PlaywrightReporterOptions): ReportWrightUserConfig {
   return {
@@ -185,7 +185,7 @@ export class ReportWrightPlaywrightReporter implements Reporter {
     this.collector?.onTestEnd(test, result);
   }
 
-  onError(error: TestError, workerInfo?: WorkerInfo): void {
+  onError(error: TestError, workerInfo?: PlaywrightErrorWorkerInfo): void {
     this.collector?.onError(error, workerInfo);
   }
 

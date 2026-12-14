@@ -99,5 +99,5 @@ Represents top-level metadata for a generated static report artifact (`reportId`
 ## 6. Design Decisions & Current Limitations
 
 - **Runtime validation:** the model types are compile-time contracts. At runtime, `validateReportDataset` checks a dataset (references, statuses, attempts, duplicates) before a report is generated, and `parseReportDocument` validates `data/report.json`; see [Report Generation](../report-generation.md).
-- **1-based `attemptNumber`:** `attemptNumber` starts at `1` (initial execution) while `retryCount` starts at `0` (zero retries), matching human-facing attempt numbering; Playwright's 0-based `retry` index will map to `retry + 1` in the Playwright adapter.
-- **Reference-based linkage:** `TestExecution.resultIds` and `TestResult.testCaseId` / `executionId` store IDs rather than embedding duplicated full objects; report serialization bundling will compose these normalized collections cleanly in a later milestone.
+- **1-based `attemptNumber`:** `attemptNumber` starts at `1` (initial execution) while `retryCount` starts at `0` (zero retries), matching human-facing attempt numbering; the Playwright adapter maps Playwright's 0-based `retry` index to `retry + 1`.
+- **Reference-based linkage:** `TestExecution.resultIds` and `TestResult.testCaseId` / `executionId` store IDs rather than embedding duplicated full objects. `data/report.json` stores the normalized collections side by side, and the dashboard resolves the references when it loads them.

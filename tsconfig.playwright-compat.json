@@ -1,0 +1,7 @@
+{
+  "//": "Type-checks the Playwright reporter alone, against whichever @playwright/test is installed. CI's compatibility job runs it with the minimum supported version (1.40.0).",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [],
+  "files": ["src/playwright.ts"]
+}

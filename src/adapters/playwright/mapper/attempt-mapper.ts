@@ -4,6 +4,7 @@ import type { ReportWrightConfig } from '../../../core/config/types.js';
 import type { TestAttempt } from '../../../core/models/test-attempt.js';
 import { normalizeDurationMs } from '../../../core/normalization/duration.js';
 import { normalizeTimestamp } from '../../../core/normalization/timestamp.js';
+import { resultAnnotations } from '../compat.js';
 import type { PlaywrightCollectionDiagnostic } from '../types.js';
 import { mapPlaywrightAttachments } from './attachment-mapper.js';
 import { mapPlaywrightErrors } from './error-mapper.js';
@@ -83,9 +84,9 @@ export function mapPlaywrightAttempt(
       expectedStatus: pwTest.expectedStatus,
       ...(pwResult.status === 'timedOut' ? { timeoutMs: pwTest.timeout } : {}),
       ...(mappedStatus.unexpectedPass ? { unexpectedPass: true } : {}),
-      ...(pwResult.annotations.length > 0
+      ...(resultAnnotations(pwResult, pwTest).length > 0
         ? {
-            annotations: pwResult.annotations.map((annotation) => ({
+            annotations: resultAnnotations(pwResult, pwTest).map((annotation) => ({
               type: annotation.type,
               ...(annotation.description !== undefined
                 ? { description: annotation.description }

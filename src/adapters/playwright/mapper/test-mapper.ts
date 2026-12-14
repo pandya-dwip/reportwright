@@ -5,6 +5,7 @@ import { createStableTestCaseId } from '../../../core/identity/stable-id.js';
 import type { TestLanguage } from '../../../core/models/common.js';
 import type { TestCase } from '../../../core/models/test-case.js';
 import type { TestSuite } from '../../../core/models/test-suite.js';
+import { suiteType, testTags } from '../compat.js';
 import type { PlaywrightCollectionDiagnostic } from '../types.js';
 import { mapPlaywrightLocation, tryResolveRelativePath } from './path-utils.js';
 
@@ -31,7 +32,7 @@ export function extractDescribeHierarchy(pwTest: PwTestCase): readonly string[] 
   const hierarchy: string[] = [];
   let current: PwSuite | undefined = pwTest.parent;
   while (current !== undefined) {
-    if (current.type === 'describe' && current.title.length > 0) {
+    if (suiteType(current) === 'describe' && current.title.length > 0) {
       hierarchy.unshift(current.title);
     }
     current = current.parent;
@@ -48,7 +49,7 @@ export function createDeterministicSuiteId(pwSuite: PwSuite, rootDir?: string): 
   const titlePath = pwSuite.titlePath();
   const payload = JSON.stringify([
     'playwright',
-    pwSuite.type,
+    suiteType(pwSuite),
     projectName,
     relativeFile ?? pwSuite.location?.file ?? '',
     titlePath,
@@ -58,13 +59,14 @@ export function createDeterministicSuiteId(pwSuite: PwSuite, rootDir?: string): 
 }
 
 function resolveSuiteTitle(pwSuite: PwSuite, relativeFilePath: string | undefined): string {
-  if (pwSuite.type === 'root') {
+  const type = suiteType(pwSuite);
+  if (type === 'root') {
     return 'Root';
   }
-  if (pwSuite.type === 'project') {
+  if (type === 'project') {
     return pwSuite.title.trim().length > 0 ? pwSuite.title : 'Default Project';
   }
-  if (pwSuite.type === 'file') {
+  if (type === 'file') {
     return relativeFilePath ?? (pwSuite.title.length > 0 ? pwSuite.title : 'Unknown File');
   }
   return pwSuite.title.length > 0 ? pwSuite.title : 'Anonymous Suite';
@@ -143,7 +145,7 @@ export function mapPlaywrightTestCase(
     id = `tc_${digest.slice(0, 24)}`;
   }
 
-  const tags = [...new Set(pwTest.tags)];
+  const tags = [...new Set(testTags(pwTest))];
 
   const testCase: TestCase = {
     id,
@@ -193,7 +195,8 @@ export function mapPlaywrightSuiteSkeleton(
   testCaseIds: readonly string[],
   rootDir?: string,
 ): TestSuite {
-  const isFileOrDescribe = pwSuite.type === 'file' || pwSuite.type === 'describe';
+  const type = suiteType(pwSuite);
+  const isFileOrDescribe = type === 'file' || type === 'describe';
   const rawFile = isFileOrDescribe ? pwSuite.location?.file : undefined;
   const filePath = rawFile !== undefined && rawFile.trim().length > 0 ? rawFile : undefined;
   const relativeFilePath = tryResolveRelativePath(filePath, rootDir);
@@ -215,7 +218,7 @@ export function mapPlaywrightSuiteSkeleton(
     language,
     ...(location !== undefined ? { sourceLocation: location } : {}),
     metadata: {
-      playwrightSuiteType: pwSuite.type,
+      playwrightSuiteType: type,
       ...(pwSuite.project()?.name !== undefined ? { projectName: pwSuite.project()?.name } : {}),
     },
   };

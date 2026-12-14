@@ -7,12 +7,24 @@ When the run ends, the reporter also writes a standalone offline HTML report (se
 ## 1. Installation Requirements
 
 - **Node.js:** `>= 22`
-- **Playwright Test:** `@playwright/test >= 1.40.0` (declared as an optional peer dependency; ReportWright never bundles Playwright or installs a duplicate copy)
+- **Playwright Test:** `@playwright/test >=1.40.0` (declared as an optional peer dependency; ReportWright never bundles Playwright or installs a duplicate copy)
 - **Package:** `reportwright`; the reporter is imported from `reportwright/playwright` (ESM and CommonJS supported)
 
 ## 2. Playwright Version Compatibility
 
-Tested against `@playwright/test` `1.65.x` and designed against Playwright's official `@playwright/test/reporter` contract introduced in `>= 1.40.0`. Only documented Playwright reporter types and lifecycle hooks are used.
+Supported: `@playwright/test >=1.40.0`. CI runs the reporter tests against `1.40.0`, the minimum, and against the version in the repository's lockfile (currently `1.65.x`), and type-checks the reporter against the `1.40.0` typings. Only documented Playwright reporter types and lifecycle hooks are used.
+
+Some reporter API members appeared after 1.40. Where one is missing, the reporter derives the same information or leaves the field out; it never fails the run:
+
+| Member                        | Since | On older versions                                                                                    |
+| :---------------------------- | :---- | :--------------------------------------------------------------------------------------------------- |
+| `TestCase.tags`               | 1.42  | Tags are taken from the `@tokens` in describe and test titles, as Playwright itself does.            |
+| `Suite.type`                  | 1.44  | Derived from the suite's depth (root, project, file, describe); test IDs are unchanged.              |
+| `TestError.cause`             | 1.49  | No `cause` is recorded.                                                                              |
+| `TestResult.annotations`      | 1.52  | Attempt annotations come from `TestCase.annotations` at the end of the attempt.                      |
+| `FullConfig.tags`             | 1.57  | No config-level tags are recorded.                                                                   |
+| `TestStep.subtitle`           | 1.63  | No step subtitle is recorded.                                                                        |
+| `FullConfig.filteredProjects` | 1.64  | The execution's project list contains every configured project, including ones `--project` excluded. |
 
 ## 3. Reporter Configuration
 
@@ -169,6 +181,16 @@ Global runner/worker errors (`onError`) go to `dataset.globalErrors`, never to a
 ## 11. Running the Tests
 
 `npm test` runs the unit tests and the real Playwright integration tests in `tests/integration/`. The integration tests launch the Playwright CLI against the **built** reporter in `dist/` (CommonJS and ESM), so run `npm run build` first. The report UI test (`report-ui.integration.test.ts`) and the discovery test (`discovery.integration.test.ts`) run sample projects with Chromium and drive the generated report over `file://`, so they need the Chromium browser installed (`npx playwright install chromium`).
+
+To check the minimum supported Playwright locally, as CI's `playwright-minimum` job does (no browsers needed):
+
+```bash
+npm run build
+npm install --no-save @playwright/test@1.40.0
+npx tsc -p tsconfig.playwright-compat.json
+npx vitest run tests/integration/playwright-compat.integration.test.ts tests/integration/playwright-reporter.integration.test.ts tests/unit/adapters/playwright
+npm ci   # restore the lockfile's Playwright
+```
 
 ## 12. Automatic Report Generation
 

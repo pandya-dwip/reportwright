@@ -6,6 +6,7 @@ import { normalizeDurationMs } from '../../../core/normalization/duration.js';
 import { normalizeTimestamp } from '../../../core/normalization/timestamp.js';
 import { mapPlaywrightError } from './error-mapper.js';
 import { mapPlaywrightLocation } from './path-utils.js';
+import { stepSubtitle } from '../compat.js';
 
 function resolveStepStatus(pwStep: PwTestStep): TestStatus {
   if (pwStep.error !== undefined) {
@@ -46,7 +47,7 @@ function mapStepNode(
     mapStepNode(child, idPrefix, `${indexPath}.${String(childIndex + 1)}`, id, rootDir),
   );
 
-  const hasSubtitle = typeof pwStep.subtitle === 'string' && pwStep.subtitle.length > 0;
+  const subtitle = stepSubtitle(pwStep);
 
   return {
     id,
@@ -60,10 +61,10 @@ function mapStepNode(
     steps: childSteps,
     ...(location !== undefined ? { location } : {}),
     ...(error !== undefined ? { error } : {}),
-    ...(hasSubtitle || rawDuration < 0
+    ...(subtitle !== undefined || rawDuration < 0
       ? {
           metadata: {
-            ...(hasSubtitle ? { subtitle: pwStep.subtitle } : {}),
+            ...(subtitle !== undefined ? { subtitle } : {}),
             ...(rawDuration < 0 ? { incompleteRawDurationMs: rawDuration } : {}),
           },
         }

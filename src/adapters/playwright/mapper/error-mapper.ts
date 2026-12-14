@@ -2,6 +2,7 @@ import type { TestError } from '@playwright/test/reporter';
 
 import type { ErrorInfo } from '../../../core/models/common.js';
 import { mapPlaywrightLocation } from './path-utils.js';
+import { errorCause } from '../compat.js';
 
 const ERROR_NAME_PREFIX_PATTERN = /^([A-Za-z_$][A-Za-z0-9_$]*Error|Error):/;
 const EXPECTED_LINE_PATTERN = /^\s*Expected(?: string| pattern| value)?:\s*(.+)$/m;
@@ -61,9 +62,10 @@ export function mapPlaywrightError(
   const name = extractErrorName(pwError);
   const location = mapPlaywrightLocation(pwError.location, rootDir);
   const { expected, actual } = extractExpectValues(rawMessage);
+  const pwCause = errorCause(pwError);
   const cause =
-    pwError.cause !== undefined && !seen.has(pwError.cause)
-      ? mapPlaywrightError(pwError.cause, rootDir, seen)
+    pwCause !== undefined && !seen.has(pwCause)
+      ? mapPlaywrightError(pwCause, rootDir, seen)
       : undefined;
 
   return {

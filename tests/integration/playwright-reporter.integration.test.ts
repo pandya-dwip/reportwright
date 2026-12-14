@@ -80,7 +80,9 @@ test.describe('Auth', () => {
       expect(true).toBe(false);
     });
 
-    test.fail('tracks known failing scenario', async () => {
+    // In-body \`test.fail()\`: \`test.fail(title, body)\` needs Playwright 1.42, the CI minimum is 1.40.
+    test('tracks known failing scenario', async () => {
+      test.fail();
       expect('actual').toBe('expected');
     });
   });

@@ -8,7 +8,6 @@ import type {
   TestError as PwTestError,
   TestResult as PwTestResult,
   TestStep as PwTestStep,
-  WorkerInfo,
 } from '@playwright/test/reporter';
 
 import type { ReportWrightConfig } from '../../core/config/types.js';
@@ -37,6 +36,7 @@ import type {
   PlaywrightExecutionDataset,
   PlaywrightGlobalError,
 } from './types.js';
+import type { PlaywrightErrorWorkerInfo } from './compat.js';
 
 interface MutableResultState {
   readonly resultId: string;
@@ -215,13 +215,13 @@ export class PlaywrightCollector {
     }
   }
 
-  onError(pwError: PwTestError, workerInfo?: WorkerInfo): void {
+  onError(pwError: PwTestError, workerInfo?: PlaywrightErrorWorkerInfo): void {
     if (this.finalizedDataset !== undefined) {
       return;
     }
 
     const mappedError = mapPlaywrightError(pwError, this.rootDir);
-    const projectName = workerInfo?.project.name;
+    const projectName = workerInfo?.project?.name;
 
     this.globalErrors.push({
       error: mappedError,

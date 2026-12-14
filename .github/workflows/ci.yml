@@ -61,3 +61,45 @@ jobs:
 
       - name: Package checks (packed tarball, with and without Playwright, CLI)
         run: npm run check:package
+
+  playwright-minimum:
+    # The peer range is `@playwright/test >=1.40.0`; prove the reporter still works on 1.40.0.
+    name: Playwright 1.40.0 (minimum) / Node 22 / ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        # Built with the lockfile's Playwright, exactly as published.
+        run: npm run build
+
+      - name: Install @playwright/test 1.40.0
+        # --no-save: replaces the lockfile's Playwright in node_modules only.
+        run: |
+          npm install --no-save --no-audit --no-fund @playwright/test@1.40.0
+          node -e "
+            const versions = ['@playwright/test', 'playwright', 'playwright-core'].map(
+              (name) => [name, require(name + '/package.json').version],
+            );
+            console.log(Object.fromEntries(versions));
+            if (versions.some(([, version]) => version !== '1.40.0')) process.exit(1);
+          "
+
+      - name: Typecheck the reporter against Playwright 1.40.0 typings
+        run: npx tsc -p tsconfig.playwright-compat.json
+
+      - name: Reporter tests against Playwright 1.40.0
+        # These tests never launch a browser, so no browser install is needed.
+        run: >-
+          npx vitest run
+          tests/integration/playwright-compat.integration.test.ts
+          tests/integration/playwright-reporter.integration.test.ts
+          tests/unit/adapters/playwright

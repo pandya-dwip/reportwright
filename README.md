@@ -1,8 +1,26 @@
 # ReportWright
 
+[![npm version](https://img.shields.io/npm/v/reportwright.svg)](https://www.npmjs.com/package/reportwright)
+[![npm downloads](https://img.shields.io/npm/dm/reportwright.svg)](https://www.npmjs.com/package/reportwright)
+[![CI](https://github.com/pandya-dwip/reportwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/pandya-dwip/reportwright/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/npm/l/reportwright.svg)](./LICENSE)
+[![Node.js](https://img.shields.io/node/v/reportwright.svg)](https://nodejs.org/)
+
 ReportWright turns test runs into a self-contained HTML report that QA engineers can open straight from disk. It works with **Playwright** (JavaScript/TypeScript) and **pytest** (Python), and it also lists the tests that exist in your code but did not run.
 
-![ReportWright report overview](./docs/images/report-overview.png)
+[![ReportWright report overview: pass rate, status breakdown and per-project results](./docs/images/report-overview.png)](./docs/images/report-overview.png)
+
+| Test cases with discovery status                                                                                                                      | Attempt history of a flaky Playwright test                                                                                                   | pytest result with assertion details                                                                                                            |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Test list with executed, not executed and not discovered tests](./docs/images/report-test-discovery.png)](./docs/images/report-test-discovery.png) | [![Test detail with a failed first attempt and a passing retry](./docs/images/report-test-detail.png)](./docs/images/report-test-detail.png) | [![pytest test detail with an assertion error and stack trace](./docs/images/report-pytest-detail.png)](./docs/images/report-pytest-detail.png) |
+
+## Why ReportWright?
+
+- **Offline and self-contained:** a report is one folder (`index.html`, its data, the dashboard script and attachments) that opens without ReportWright installed.
+- **No external services:** no account, subscription or upload; ReportWright makes no outbound network requests.
+- **Playwright and pytest:** one report format for JavaScript/TypeScript and Python test suites.
+- **Tests that did not run:** the report shows what exists in your code, not only what executed.
+- **Framework-independent model:** both frameworks produce the same documented dataset (report schema `1.x`), also written to `data/report.json` for your own tooling (`parseReportDocument` reads it back).
 
 ## Features
 
@@ -37,6 +55,8 @@ Other frameworks (Jest, Vitest, JUnit, NUnit, xUnit, PHPUnit, RSpec) are not sup
 ```bash
 npm install --save-dev reportwright
 ```
+
+Package page: [reportwright on npm](https://www.npmjs.com/package/reportwright).
 
 Playwright users also need `@playwright/test` (already present in a Playwright project) and import the reporter from `reportwright/playwright`. pytest users and API-only users use the package root, `reportwright`, which needs neither Playwright nor any Python package.
 
@@ -193,6 +213,12 @@ tests/            # unit/, integration/, fixtures/, helpers/
 examples/         # Example Playwright project
 docs/             # Guides and architecture notes
 ```
+
+## Contributing
+
+Bug reports and feature requests go to [GitHub Issues](https://github.com/pandya-dwip/reportwright/issues). For bugs, include the ReportWright, Node.js and Playwright or pytest versions, and any `ReportWright` console messages or report diagnostics.
+
+Before changing code, read [PROJECT.md](./PROJECT.md): it covers the architecture, where code belongs, and the testing and public-API rules a change must follow. Run the checks under [Development](#development) before opening a pull request.
 
 ## License
 

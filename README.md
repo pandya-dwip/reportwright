@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/reportwright.svg)](https://www.npmjs.com/package/reportwright)
 [![npm downloads](https://img.shields.io/npm/dm/reportwright.svg)](https://www.npmjs.com/package/reportwright)
 [![CI](https://github.com/pandya-dwip/reportwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/pandya-dwip/reportwright/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/npm/l/reportwright.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/github/license/pandya-dwip/reportwright.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/node/v/reportwright.svg)](https://nodejs.org/)
 
 ReportWright turns test runs into a self-contained HTML report that QA engineers can open straight from disk. It works with **Playwright** (JavaScript/TypeScript) and **pytest** (Python), and it also lists the tests that exist in your code but did not run.

@@ -6,12 +6,12 @@ Everything described here reflects the code in this repository. Where something 
 
 ## Project Snapshot
 
-| Field             | Details                                                                                                                                             |
-| :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Package**       | [`reportwright` on npm](https://www.npmjs.com/package/reportwright) (`v1.0.0`, MIT)                                                                 |
-| **Source & CI**   | [GitHub Repository](https://github.com/pandya-dwip/reportwright) · [CI Workflow](https://github.com/pandya-dwip/reportwright/actions/workflows/ci.yml) |
-| **Core Stack**    | TypeScript (strict), Node.js `>=22`, Playwright Test (`>=1.40.0` optional peer), pytest (JUnit XML), `@babel/parser`, `@lezer/python`, `tsup`, Vitest |
-| **Outputs**       | Dual ESM/CJS npm library (`reportwright` & `reportwright/playwright`), static offline HTML dashboard (`file://`), `reportwright preview` CLI        |
+| Field           | Details                                                                                                                                                |
+| :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Package**     | [`reportwright` on npm](https://www.npmjs.com/package/reportwright) (`v1.0.0`, MIT)                                                                    |
+| **Source & CI** | [GitHub Repository](https://github.com/pandya-dwip/reportwright) · [CI Workflow](https://github.com/pandya-dwip/reportwright/actions/workflows/ci.yml) |
+| **Core Stack**  | TypeScript (strict), Node.js `>=22`, Playwright Test (`>=1.40.0` optional peer), pytest (JUnit XML), `@babel/parser`, `@lezer/python`, `tsup`, Vitest  |
+| **Outputs**     | Dual ESM/CJS npm library (`reportwright` & `reportwright/playwright`), static offline HTML dashboard (`file://`), `reportwright preview` CLI           |
 
 ### Key Engineering Highlights
 
@@ -22,8 +22,8 @@ Everything described here reflects the code in this repository. Where something 
 
 [![ReportWright report overview: pass rate, status breakdown and per-project results](./docs/images/report-overview.png)](./docs/images/report-overview.png)
 
-| Test discovery & unexecuted inventory | Retry attempt history & diagnostics |
-| :--- | :--- |
+| Test discovery & unexecuted inventory                                                                                                                 | Retry attempt history & diagnostics                                                                                                          |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
 | [![Test list with executed, not executed and not discovered tests](./docs/images/report-test-discovery.png)](./docs/images/report-test-discovery.png) | [![Test detail with a failed first attempt and a passing retry](./docs/images/report-test-detail.png)](./docs/images/report-test-detail.png) |
 
 ## Contents

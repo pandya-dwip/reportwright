@@ -1,8 +1,30 @@
 # ReportWright: Project Architecture and Engineering Guide
 
-This document explains how ReportWright works internally and why it is built the way it is. It is written for contributors, maintainers, and engineers who need to change the code. For installing and using the package, read the [README](README.md); for user-facing detail on each feature, follow the links to the guides in [`docs/`](docs/).
+This document explains how ReportWright is designed, why it is built the way it is, and how its subsystems fit together—written for reviewers evaluating the architecture as well as contributors and maintainers. For installing and using the package, see the [README](README.md); for user-facing guides, see [`docs/`](docs/).
 
 Everything described here reflects the code in this repository. Where something is a limitation or only an idea, it is labelled as such.
+
+## Project Snapshot
+
+| Field             | Details                                                                                                                                             |
+| :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Package**       | [`reportwright` on npm](https://www.npmjs.com/package/reportwright) (`v1.0.0`, MIT)                                                                 |
+| **Source & CI**   | [GitHub Repository](https://github.com/pandya-dwip/reportwright) · [CI Workflow](https://github.com/pandya-dwip/reportwright/actions/workflows/ci.yml) |
+| **Core Stack**    | TypeScript (strict), Node.js `>=22`, Playwright Test (`>=1.40.0` optional peer), pytest (JUnit XML), `@babel/parser`, `@lezer/python`, `tsup`, Vitest |
+| **Outputs**       | Dual ESM/CJS npm library (`reportwright` & `reportwright/playwright`), static offline HTML dashboard (`file://`), `reportwright preview` CLI        |
+
+### Key Engineering Highlights
+
+- **Safe static test discovery:** Parses JS/TS (`@babel/parser`) and Python (`@lezer/python`) test files via AST without importing or executing user code, then merges unexecuted tests with execution results using deterministic SHA-256 IDs (`createStableTestCaseId`).
+- **Zero-framework offline dashboard:** Browser UI compiled as a single IIFE + CSS bundle that runs over `file://` with hash routing, embedded JSON, hand-built SVG charts, and DOM construction exclusively via text nodes (no `innerHTML`).
+- **Layered security hardening:** Purpose-built XML reader immune to DTD/XXE expansion, strict Content Security Policy (`connect-src 'none'`), HTML-safe JSON escaping, symlink-safe output cleaning and `realpath` containment in `reportwright preview`, and `.txt` neutering for active attachment types.
+- **Verified compatibility & scale:** Tested against 6,000-result reports, 40,000-testcase single-line JUnit XML, real Playwright (`1.40.0` typings compatibility job + live CLI), real pytest, Chromium `file://` UI tests, and packed tarball consumer checks across Node 22/24/26 on Linux and Windows.
+
+[![ReportWright report overview: pass rate, status breakdown and per-project results](./docs/images/report-overview.png)](./docs/images/report-overview.png)
+
+| Test discovery & unexecuted inventory | Retry attempt history & diagnostics |
+| :--- | :--- |
+| [![Test list with executed, not executed and not discovered tests](./docs/images/report-test-discovery.png)](./docs/images/report-test-discovery.png) | [![Test detail with a failed first attempt and a passing retry](./docs/images/report-test-detail.png)](./docs/images/report-test-detail.png) |
 
 ## Contents
 
@@ -862,7 +884,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     [
-      'reportwright',
+      'reportwright/playwright',
       {
         title: 'Storefront E2E',
         projectName: 'storefront',
@@ -955,7 +977,7 @@ tsup builds both entries as ESM (`.js`) and CJS (`.cjs`) with `shims: true`, so 
 
 ### 11.4 Package contents
 
-`bin` maps `reportwright` to `dist/cli.js` (npm creates the `.cmd` shim on Windows; tsup marks the file executable). The CLI bundle includes the preview server and imports only Node built-ins, so it never loads Playwright, Babel or Lezer, and it works for pytest-only installs. `files` limits the tarball to `dist/`, `README.md`, `CHANGELOG.md`, `LICENSE` (plus `package.json`): about 410 KB packed, 1.7 MB unpacked (26 files), of which about 1 MB is source maps with embedded sources. `prepack` runs a clean build, so `npm pack` and `npm publish` always ship fresh output.
+`bin` maps `reportwright` to `dist/cli.js` (npm creates the `.cmd` shim on Windows; tsup marks the file executable). The CLI bundle includes the preview server and imports only Node built-ins, so it never loads Playwright, Babel or Lezer, and it works for pytest-only installs. `files` limits the tarball to `dist/`, `README.md`, `CHANGELOG.md`, `LICENSE` (plus `package.json`): about 426 KB packed, 1.8 MB unpacked (26 files), of which about 1 MB is source maps with embedded sources. `prepack` runs a clean build, so `npm pack` and `npm publish` always ship fresh output.
 
 ---
 
